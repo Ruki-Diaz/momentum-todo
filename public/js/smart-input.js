@@ -561,14 +561,18 @@ const SmartInput = (() => {
       const text = input.value;
       if (!text.trim() || AI_PREFIX.test(text)) {
         ctl.parsed = null;
-        if (!text.trim()) ctl.ignore.clear();
+        applyToFields();
+        if (!text.trim()) {
+          ctl.ignore.clear();
+          ctl.defaults = null;
+        }
       } else {
         if (!ctl.defaults) {
           ctl.defaults = { ...readFields() };
         }
         ctl.parsed = parse(text, new Date(), undefined, { ignore: [...ctl.ignore] });
+        applyToFields();
       }
-      applyToFields();
       renderChips();
       showHint();
     }

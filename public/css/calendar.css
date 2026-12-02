@@ -70,12 +70,18 @@
 
 .cal-day-cell:hover {
   background: var(--panel-strong);
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: var(--border-hover);
   transform: translateY(-1.5px);
 }
 
+.cal-day-cell.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 4px 16px var(--accent-soft);
+  background: var(--panel-strong);
+}
+
 .cal-day-cell.is-empty {
-  opacity: 0.25;
+  opacity: 0.32;
   cursor: default;
   background: transparent;
   border-style: dashed;
@@ -87,8 +93,8 @@
 }
 
 .cal-day-cell.is-today {
-  border-color: var(--accent);
-  background: rgba(240, 131, 82, 0.05);
+  border-color: var(--border-focus);
+  background: var(--accent-soft);
 }
 
 .cal-day-cell-header {
@@ -104,15 +110,15 @@
 }
 
 .cal-day-cell.is-today .cal-day-num {
-  color: #ffffff;
+  color: var(--accent-ink);
   background: var(--accent);
   border-radius: 50%;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
-  font-size: 0.75rem;
-  box-shadow: 0 0 8px var(--accent-glow);
+  font-size: 0.76rem;
+  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .cal-day-task-count {
@@ -162,6 +168,28 @@
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+.cal-task-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.cal-task-more {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+  font-weight: 600;
+  justify-content: center;
+}
+
+.cal-task-more:hover {
+  color: var(--text);
+  background: var(--panel-subtle);
+  transform: none;
 }
 
 .cal-task-time {
@@ -217,9 +245,25 @@
 .mobile-date-pill:hover,
 .mobile-date-pill.selected {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   border-color: var(--accent);
   box-shadow: 0 4px 14px var(--accent-glow);
+}
+
+.mobile-date-pill.is-today:not(.selected) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mobile-date-dot {
+  font-size: 0.45rem;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.mobile-date-pill.selected .mobile-date-dot,
+.mobile-date-pill:hover .mobile-date-dot {
+  color: var(--accent-ink);
 }
 
 .mobile-date-pill-weekday {
@@ -266,4 +310,63 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.mobile-agenda-item:hover {
+  border-color: var(--border-hover);
+}
+
+.mobile-agenda-item.done {
+  opacity: 0.6;
+  background: var(--panel-subtle);
+}
+
+.mobile-agenda-item.done .mobile-agenda-task-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.mobile-agenda-item-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.mobile-agenda-task-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.mobile-agenda-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.mobile-agenda-empty {
+  padding: 1.6rem 1.1rem;
+  text-align: center;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-subtle);
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mobile-agenda-empty p {
+  margin: 0;
+  font-size: 0.9rem;
 }

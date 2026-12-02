@@ -142,17 +142,28 @@
   }
 
   .todo-item {
-    grid-template-columns: auto 1fr;
-    gap: 0.85rem;
-    padding: 1rem;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.75rem;
+    padding: 0.95rem 1rem;
+    min-height: 64px;
   }
 
   .todo-actions {
-    grid-column: span 2;
-    justify-content: flex-end;
-    border-top: 1px solid var(--border-light);
-    padding-top: 0.5rem;
-    margin-top: 0.25rem;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    opacity: 1;
+  }
+
+  .toast-container {
+    bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+    left: 1rem;
+    right: 1rem;
+  }
+
+  .toast {
+    width: 100%;
+    justify-content: space-between;
   }
 
   /* Mobile 5-Button Bottom Nav */
@@ -206,7 +217,7 @@
     height: 2.85rem;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
-    color: white;
+    color: var(--accent-ink);
     display: grid;
     place-items: center;
     box-shadow: 0 6px 18px var(--accent-glow);
@@ -350,7 +361,7 @@
     position: fixed;
     inset: 0;
     z-index: 110;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--overlay-bg);
     animation: fadeIn var(--dur-fast) ease;
   }
 

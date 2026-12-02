@@ -180,6 +180,9 @@ const AuthManager = {
       appShellEl.classList.remove("app-shell-visible");
       appShellEl.hidden = true;
     }
+    if (typeof ambientCanvas !== "undefined" && ambientCanvas) {
+      ambientCanvas.pauseForHidden();
+    }
     if (typeof LandingPage !== "undefined") {
       LandingPage.show();
     }
@@ -199,6 +202,9 @@ const AuthManager = {
         const sidebarSel = window.matchMedia("(min-width: 768px)").matches ? ".app-sidebar, " : "";
         Motion.reveal(appShellEl.querySelectorAll(`${sidebarSel}.hero-section, .stats-grid > *, .composer-panel, .controls-panel, .list-panel, .workspace-secondary > .rail-card`));
       }
+    }
+    if (typeof ambientCanvas !== "undefined" && ambientCanvas) {
+      ambientCanvas.resumeForVisible();
     }
     if (booting) {
       this.startBoot();
@@ -726,30 +732,21 @@ const AuthManager = {
       this.setSignedInState(user);
       this.closeSignInModal();
 
-      // Check & persist client-detected IANA timezone dynamically
-      try {
-        const clientTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-        if (user.settings && user.settings.timezone !== clientTz) {
-          CloudDataStore.updateSettings({ timezone: clientTz }).catch((e) => console.warn("Timezone sync warning:", e));
-        }
-      } catch (tzErr) {
-        console.warn("Timezone detection failed:", tzErr);
-      }
+      // Switch to Cloud Workspace first so authoritative cloudSettings are loaded.
+      this.endBoot();
+      await WorkspaceRepository.switchToCloud(user);
 
       // Check if user needs display name onboarding or 3-step first-time onboarding
       const hasDisplayName = Boolean(user.displayName && user.displayName.trim());
+      const onboardingDone = state.cloudSettings ? Boolean(state.cloudSettings.onboardingCompleted) : true;
       if (!hasDisplayName) {
         this.openDisplayNameModal(user);
-      } else if (user.settings && !user.settings.onboardingCompleted) {
+      } else if (!onboardingDone && state.todos.length === 0 && state.projects.length === 0) {
         OnboardingManager.open();
       } else {
-        showToast(`Welcome back, ${user.displayName || "Explorer"}!`, 3000);
+        showToast(`Welcome back, ${user.displayName || "there"}!`, 3000);
       }
 
-      // Switch to Cloud Workspace. endBoot() and switchToCloud() run in the same
-      // task, so the skeleton hands straight over to the cloud loading state.
-      this.endBoot();
-      await WorkspaceRepository.switchToCloud(user);
       render();
     } catch (err) {
       console.error("Backend identity verification failed:", err);
@@ -849,7 +846,8 @@ const AuthManager = {
       this.closeDisplayNameModal();
       render();
 
-      if (updatedUser.settings && !updatedUser.settings.onboardingCompleted) {
+      const onboardingDone = state.cloudSettings ? Boolean(state.cloudSettings.onboardingCompleted) : true;
+      if (!onboardingDone && state.todos.length === 0 && state.projects.length === 0) {
         OnboardingManager.open();
       } else {
         showToast(`Welcome to Momentum, ${updatedUser.displayName}!`, 3000);
@@ -1205,30 +1203,6 @@ const AuthManager = {
         }
       });
     }
-
-    // Global modal Escape handler
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (profileEditorOverlay && profileEditorOverlay.classList.contains("active")) {
-          this.closeProfileEditor();
-        }
-        if (document.getElementById("onboardingModalOverlay")?.classList.contains("active")) {
-          OnboardingManager.close();
-        }
-        if (document.getElementById("accountDataModalOverlay")?.classList.contains("active")) {
-          AccountDataManager.close();
-        }
-        if (document.getElementById("deleteAccountModalOverlay")?.classList.contains("active")) {
-          AccountDataManager.closeDeleteModal();
-        }
-        if (document.getElementById("privacyModalOverlay")?.classList.contains("active")) {
-          PrivacyManager.close();
-        }
-        if (document.getElementById("feedbackModalOverlay")?.classList.contains("active")) {
-          FeedbackManager.close();
-        }
-      }
-    });
   }
 };
 
@@ -1276,9 +1250,9 @@ const OnboardingManager = {
   async skip() {
     try {
       if (WorkspaceRepository.isCloud()) {
-        await CloudDataStore.updateSettings({ onboardingCompleted: true });
-        if (AuthManager.currentUser && AuthManager.currentUser.settings) {
-          AuthManager.currentUser.settings.onboardingCompleted = true;
+        CloudDataStore.queueSettingsSave({ onboardingCompleted: true });
+        if (state.cloudSettings) {
+          state.cloudSettings.onboardingCompleted = true;
         }
       }
     } catch (err) {
@@ -1343,9 +1317,9 @@ const OnboardingManager = {
 
       // Persist onboardingCompleted
       if (WorkspaceRepository.isCloud()) {
-        await CloudDataStore.updateSettings({ onboardingCompleted: true });
-        if (AuthManager.currentUser && AuthManager.currentUser.settings) {
-          AuthManager.currentUser.settings.onboardingCompleted = true;
+        CloudDataStore.queueSettingsSave({ onboardingCompleted: true });
+        if (state.cloudSettings) {
+          state.cloudSettings.onboardingCompleted = true;
         }
       }
 
@@ -1547,11 +1521,17 @@ const AccountDataManager = {
 
   setupListeners() {
     document.getElementById("closeAccountDataModalBtn")?.addEventListener("click", () => this.close());
+    document.getElementById("accountDataModalOverlay")?.addEventListener("click", (e) => {
+      if (e.target.id === "accountDataModalOverlay") this.close();
+    });
     document.getElementById("exportCloudDataBtn")?.addEventListener("click", () => this.exportCloud());
     document.getElementById("exportLocalDataBtn")?.addEventListener("click", () => this.exportLocal());
     document.getElementById("openDeleteAccountModalBtn")?.addEventListener("click", () => this.openDeleteModal());
     document.getElementById("closeDeleteAccountModalBtn")?.addEventListener("click", () => this.closeDeleteModal());
     document.getElementById("cancelDeleteAccountBtn")?.addEventListener("click", () => this.closeDeleteModal());
+    document.getElementById("deleteAccountModalOverlay")?.addEventListener("click", (e) => {
+      if (e.target.id === "deleteAccountModalOverlay") this.closeDeleteModal();
+    });
     
     const confirmInput = document.getElementById("deleteConfirmInput");
     const confirmBtn = document.getElementById("confirmDeleteAccountBtn");
@@ -1731,7 +1711,7 @@ const ImportManager = {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       const btnText = confirmBtn.querySelector(".btn-text");
-      if (btnText) btnText.textContent = "Import Workspace";
+      if (btnText) btnText.textContent = "Copy into my account";
     }
     if (spinner) spinner.style.display = "none";
 

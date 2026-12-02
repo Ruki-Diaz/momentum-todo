@@ -8,95 +8,111 @@
    -------------------------------------------------------------------------- */
 :root,
 [data-theme="dark"] {
-  /* Warm Dark Palette */
-  --bg: #12100e;
-  --bg-secondary: #181512;
-  --sidebar-bg: rgba(24, 21, 18, 0.86);
-  --panel: rgba(33, 28, 24, 0.75);
-  --panel-strong: #211c18;
-  --panel-secondary: #29221d;
-  --panel-subtle: rgba(41, 34, 29, 0.55);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-light: rgba(255, 255, 255, 0.05);
-  --border-focus: rgba(240, 131, 82, 0.45);
+  /* Warm Espresso Dark Palette (WCAG AA/AAA verified) */
+  --bg: #110f0d;
+  --bg-secondary: #181411;
+  --sidebar-bg: rgba(23, 19, 16, 0.9);
+  --panel: rgba(31, 26, 22, 0.8);
+  --panel-strong: #1e1a16;
+  --panel-secondary: #27211c;
+  --panel-subtle: rgba(44, 37, 31, 0.62);
+  --bg-input: #171411;
+  --bg-hover: rgba(255, 245, 235, 0.08);
+  --border: rgba(255, 244, 232, 0.1);
+  --border-light: rgba(255, 244, 232, 0.06);
+  --border-hover: rgba(255, 244, 232, 0.2);
+  --border-focus: rgba(240, 131, 82, 0.5);
 
   /* Typography */
   --text: #f6f0e8;
-  --text-secondary: #b7aca2;
-  --muted: #938880; /* 4.5:1+ on every dark surface */
-  --subtle: #5f544b;
+  --text-secondary: #c5bab0;
+  --muted: #a3988d; /* 5.6:1+ on every dark surface */
+  --subtle: #786d63;
 
   /* Accents & Signals */
   --accent: #f08352;
-  --accent-hover: #ff9a6c;
-  --accent-deep: #a54724;
+  --accent-hover: #f89a6e;
+  --accent-deep: #d96634;
+  --accent-ink: #16110d; /* 7.2:1 AAA on copper surfaces */
   --accent-soft: rgba(240, 131, 82, 0.15);
-  --accent-glow: rgba(240, 131, 82, 0.22);
-  --success: #4e9d75;
-  --success-soft: rgba(78, 157, 117, 0.15);
-  --warning: #d7a34b;
-  --warning-soft: rgba(215, 163, 75, 0.15);
-  --danger: #d86a54;
-  --danger-soft: rgba(216, 106, 84, 0.15);
+  --accent-glow: rgba(240, 131, 82, 0.24);
+  --success: #5dc08d;
+  --success-soft: rgba(93, 192, 141, 0.15);
+  --warning: #e3b052;
+  --warning-soft: rgba(227, 176, 82, 0.15);
+  --danger: #ee7a64;
+  --danger-ink: #16110d;
+  --danger-soft: rgba(238, 122, 100, 0.15);
 
   /* Glows & Shadows */
-  --shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.25);
-  --card-glow-today: rgba(240, 131, 82, 0.08);
-  --card-glow-overdue: rgba(216, 106, 84, 0.08);
-  --card-glow-completed: rgba(78, 157, 117, 0.08);
-  --card-glow-streak: rgba(215, 163, 75, 0.08);
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.48);
+  --shadow-floating: 0 24px 64px rgba(0, 0, 0, 0.56);
+  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.28);
+  --shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.34);
+  --overlay-bg: rgba(8, 7, 6, 0.68);
+  --card-glow-today: rgba(240, 131, 82, 0.09);
+  --card-glow-overdue: rgba(238, 122, 100, 0.09);
+  --card-glow-completed: rgba(93, 192, 141, 0.09);
+  --card-glow-streak: rgba(227, 176, 82, 0.09);
 
   /* Scrollbar */
-  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
-  --scrollbar-track: rgba(18, 16, 14, 0.5);
+  --scrollbar-thumb: rgba(255, 244, 232, 0.16);
+  --scrollbar-track: rgba(17, 15, 13, 0.5);
 
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  /* Warm Cream & Editorial Light Palette */
-  --bg: #f4efe7;
-  --bg-secondary: #eadfce;
-  --sidebar-bg: rgba(250, 243, 233, 0.9);
-  --panel: rgba(255, 250, 243, 0.88);
-  --panel-strong: #fff8ef;
-  --panel-secondary: #f0e6d9;
-  --panel-subtle: rgba(255, 255, 255, 0.72);
-  --border: rgba(74, 55, 37, 0.12);
-  --border-light: rgba(74, 55, 37, 0.07);
-  --border-focus: rgba(217, 108, 63, 0.35);
+  /* Warm Parchment & Editorial Light Palette (WCAG AA/AAA verified) */
+  --bg: #f5efe6;
+  --bg-secondary: #ebe1d3;
+  --sidebar-bg: rgba(251, 246, 238, 0.94);
+  --panel: rgba(255, 250, 243, 0.92);
+  --panel-strong: #fffaf3;
+  --panel-secondary: #efe5d8;
+  --panel-subtle: rgba(243, 235, 224, 0.78);
+  --bg-input: #ffffff;
+  --bg-hover: rgba(65, 45, 27, 0.07);
+  --border: rgba(65, 45, 27, 0.14);
+  --border-light: rgba(65, 45, 27, 0.08);
+  --border-hover: rgba(65, 45, 27, 0.26);
+  --border-focus: rgba(171, 65, 22, 0.42);
 
   /* Typography */
-  --text: #22170d;
-  --text-secondary: #524335;
-  --muted: #685948;
-  --subtle: #8a7a68;
+  --text: #21160d;
+  --text-secondary: #4c3e31;
+  --muted: #645546; /* 5.7:1+ on every light surface */
+  --subtle: #8c7b6a;
 
   /* Accents & Signals */
-  --accent: #d96c3f;
-  --accent-hover: #a54724;
-  --accent-deep: #8f3818;
-  --accent-soft: rgba(217, 108, 63, 0.14);
-  --accent-glow: rgba(217, 108, 63, 0.18);
-  --success: #2f7d59;
-  --success-soft: rgba(47, 125, 89, 0.12);
-  --warning: #b77724;
-  --warning-soft: rgba(183, 119, 36, 0.12);
-  --danger: #c0392b;
-  --danger-soft: rgba(192, 57, 43, 0.12);
+  --accent: #ab4116; /* 5.5:1+ on cream & white, 6.1:1 with white ink */
+  --accent-hover: #8f340f;
+  --accent-deep: #78290a;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(171, 65, 22, 0.11);
+  --accent-glow: rgba(171, 65, 22, 0.2);
+  --success: #236b4a;
+  --success-soft: rgba(35, 107, 74, 0.11);
+  --warning: #8d580d;
+  --warning-soft: rgba(141, 88, 13, 0.11);
+  --danger: #b62d20;
+  --danger-ink: #ffffff;
+  --danger-soft: rgba(182, 45, 32, 0.11);
 
   /* Glows & Shadows */
-  --shadow: 0 20px 50px rgba(63, 41, 25, 0.09);
-  --shadow-sm: 0 4px 16px rgba(63, 41, 25, 0.05);
-  --card-glow-today: rgba(217, 108, 63, 0.06);
-  --card-glow-overdue: rgba(192, 57, 43, 0.06);
-  --card-glow-completed: rgba(47, 125, 89, 0.06);
-  --card-glow-streak: rgba(183, 119, 36, 0.06);
+  --shadow: 0 20px 50px rgba(52, 34, 18, 0.12);
+  --shadow-floating: 0 24px 64px rgba(52, 34, 18, 0.16);
+  --shadow-sm: 0 4px 16px rgba(52, 34, 18, 0.07);
+  --shadow-hover: 0 12px 28px rgba(52, 34, 18, 0.12);
+  --overlay-bg: rgba(28, 19, 12, 0.45);
+  --card-glow-today: rgba(171, 65, 22, 0.07);
+  --card-glow-overdue: rgba(182, 45, 32, 0.07);
+  --card-glow-completed: rgba(35, 107, 74, 0.07);
+  --card-glow-streak: rgba(141, 88, 13, 0.07);
 
   /* Scrollbar */
-  --scrollbar-thumb: rgba(74, 55, 37, 0.2);
-  --scrollbar-track: rgba(244, 239, 231, 0.6);
+  --scrollbar-thumb: rgba(65, 45, 27, 0.22);
+  --scrollbar-track: rgba(245, 239, 230, 0.7);
 
   color-scheme: light;
 }

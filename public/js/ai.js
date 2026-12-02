@@ -274,9 +274,46 @@ const MomentumAI = {
   },
 
   async acceptPlanDay() {
-    this.closePlanDay();
-    showToast("Day plan applied to Today view", 3000, null, "check");
-    setView("today");
+    const plan = this._currentPlan;
+    const acceptBtn = document.getElementById("acceptPlanDayBtn");
+    if (acceptBtn) acceptBtn.disabled = true;
+
+    let scheduledCount = 0;
+    try {
+      if (plan && Array.isArray(plan.blocks)) {
+        const planDate = plan.date || getLocalDateString();
+        const updates = [];
+        for (const block of plan.blocks) {
+          if (!block.taskId) continue;
+          const existing = state.todos.find((t) => t.id === block.taskId);
+          if (!existing) continue;
+          const patch = { dueDate: planDate };
+          if (block.startTime && /^([01]\d|2[0-3]):[0-5]\d$/.test(block.startTime)) {
+            patch.dueTime = block.startTime;
+          }
+          updates.push(WorkspaceRepository.updateTask(existing.id, patch));
+          scheduledCount++;
+        }
+        if (updates.length > 0) {
+          await Promise.allSettled(updates);
+        }
+      }
+      this.closePlanDay();
+      setView("today");
+      showToast(
+        scheduledCount > 0
+          ? `Scheduled ${scheduledCount} task${scheduledCount === 1 ? "" : "s"} for today`
+          : "Day plan ready in Today view",
+        3500,
+        null,
+        "check"
+      );
+    } catch (err) {
+      console.error("[MomentumAI] Apply day plan error:", err);
+      showToast("Couldn't apply the full schedule. Please try again.", 3500);
+    } finally {
+      if (acceptBtn) acceptBtn.disabled = false;
+    }
   },
 
   // 3. Break Down Task (in task drawer)
@@ -314,49 +351,67 @@ const MomentumAI = {
       container.innerHTML = `
         <div class="ai-breakdown-card">
           <div class="ai-breakdown-card-header">
-            <span class="ai-breakdown-badge">Suggested Subtasks</span>
+            <span class="ai-breakdown-badge">Suggested steps</span>
             <button id="discardBreakDownBtn" class="icon-btn-tiny" type="button" aria-label="Discard suggestions">${ICONS.x}</button>
           </div>
           <div class="ai-breakdown-items-list" id="aiBreakDownList">
             ${subtasks.map((st, idx) => `
-              <label class="ai-breakdown-item">
-                <input type="checkbox" checked data-idx="${idx}">
-                <input type="text" class="ai-breakdown-item-input" value="${escapeHtml(st.title)}" data-idx="${idx}">
-              </label>
+              <div class="ai-breakdown-item">
+                <input type="checkbox" checked data-idx="${idx}" aria-label="Include step ${idx + 1}">
+                <input type="text" class="ai-breakdown-item-input" value="${escapeHtml(st.title)}" data-idx="${idx}" aria-label="Step ${idx + 1} title">
+              </div>
             `).join("")}
           </div>
           <div class="ai-breakdown-card-footer">
-            <button id="applyBreakDownBtn" class="primary-btn btn-sm" type="button">Add Selected (${subtasks.length})</button>
+            <button id="applyBreakDownBtn" class="primary-btn btn-sm" type="button">Add selected (${subtasks.length})</button>
           </div>
         </div>
       `;
+
+      const applyBtn = document.getElementById("applyBreakDownBtn");
+      const updateSelectedCount = () => {
+        if (!applyBtn) return;
+        const checked = container.querySelectorAll("input[type='checkbox'][data-idx]:checked").length;
+        applyBtn.textContent = `Add selected (${checked})`;
+        applyBtn.disabled = checked === 0;
+      };
+      container.querySelectorAll("input[type='checkbox'][data-idx]").forEach((cb) => {
+        cb.addEventListener("change", updateSelectedCount);
+      });
 
       document.getElementById("discardBreakDownBtn")?.addEventListener("click", () => {
         container.style.display = "none";
         container.innerHTML = "";
       });
 
-      document.getElementById("applyBreakDownBtn")?.addEventListener("click", async () => {
+      applyBtn?.addEventListener("click", async () => {
+        if (applyBtn.disabled) return;
+        applyBtn.disabled = true;
         const checkboxes = container.querySelectorAll("input[type='checkbox'][data-idx]");
         const inputs = container.querySelectorAll(".ai-breakdown-item-input[data-idx]");
 
         let addedCount = 0;
-        for (let i = 0; i < checkboxes.length; i++) {
-          if (checkboxes[i].checked) {
-            const title = inputs[i].value.trim();
-            if (title) {
-              await WorkspaceRepository.createSubtask(taskId, { title, completed: false });
-              addedCount++;
+        try {
+          for (let i = 0; i < checkboxes.length; i++) {
+            if (checkboxes[i].checked) {
+              const title = inputs[i].value.trim();
+              if (title) {
+                await WorkspaceRepository.createSubtask(taskId, { title, completed: false });
+                addedCount++;
+              }
             }
           }
+
+          container.style.display = "none";
+          container.innerHTML = "";
+
+          const fresh = state.todos.find((t) => t.id === taskId);
+          if (fresh && state.activeDrawerTodoId === taskId) renderDrawerSubtasks(fresh);
+          showToast(`Added ${addedCount} step${addedCount === 1 ? "" : "s"}`, 3000, null, "check");
+        } catch (err) {
+          applyBtn.disabled = false;
+          showToast(err.message || "Couldn't add steps. Please try again.", 3500);
         }
-
-        container.style.display = "none";
-        container.innerHTML = "";
-
-        const fresh = state.todos.find((t) => t.id === taskId);
-        if (fresh) renderDrawerSubtasks(fresh);
-        showToast(`Added ${addedCount} subtasks`, 3000, null, "check");
       });
     } catch (err) {
       if (btn) btn.disabled = false;
@@ -470,11 +525,14 @@ const MomentumAI = {
   async commitProjectPlan() {
     const proposal = this._pendingProjectProposal;
     if (!proposal) return;
+    const commitBtn = document.getElementById("commitProjectPlanBtn");
+    if (commitBtn?.disabled) return;
+    if (commitBtn) commitBtn.disabled = true;
 
     try {
       showToast("Creating project and tasks…", 2000);
 
-      const color = PROJECT_COLORS[Math.floor(Math.random() * PROJECT_COLORS.length)] || "#8b5cf6";
+      const color = PROJECT_COLORS[Math.floor(Math.random() * PROJECT_COLORS.length)] || "#f08352";
       const createdProject = await WorkspaceRepository.createProject({
         name: proposal.projectName,
         color
@@ -494,10 +552,12 @@ const MomentumAI = {
       }
 
       this.closeProjectPlanner();
-      showToast(`Created project "${proposal.projectName}" with ${proposal.tasks.length} tasks`, 4000, null, "check");
+      showToast(`Created project "${proposal.projectName}" with ${(proposal.tasks || []).length} tasks`, 4000, null, "check");
       setView(`project:${createdProject.id}`);
     } catch (err) {
       showToast("Failed to create project: " + err.message, 3500);
+    } finally {
+      if (commitBtn) commitBtn.disabled = false;
     }
   },
 
@@ -630,6 +690,7 @@ const MomentumAI = {
     GettingStarted.markAiTried();
     const overlay = document.getElementById("intelligenceHubModalOverlay");
     const input = document.getElementById("aiHubNlInput");
+    if (input) input.value = "";
     if (overlay) {
       overlay.classList.add("active");
       overlay.setAttribute("aria-hidden", "false");
@@ -674,14 +735,32 @@ const MomentumAI = {
         }
         break;
 
-      case "SEARCH_TASKS":
+      case "SEARCH_TASKS": {
         closeCommandPalette();
-        if (params?.taskInput) {
-          searchInput.value = params.taskInput;
-          state.searchQuery = params.taskInput;
-          render();
+        if (state.currentView === "calendar") {
+          state.currentView = "today";
         }
+        const searchTerms = params?.taskInput || params?.filters?.priority || "";
+        if (params?.filters?.projectName) {
+          const projMatch = state.projects.find(
+            (p) => p.name.toLowerCase() === params.filters.projectName.toLowerCase()
+          );
+          if (projMatch) state.currentView = `project:${projMatch.id}`;
+        }
+        if (typeof params?.filters?.completed === "boolean") {
+          state.filter = params.filters.completed ? "done" : "open";
+          filterButtons.forEach((btn) => {
+            const active = btn.dataset.filter === state.filter;
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-selected", String(active));
+          });
+        }
+        state.search = searchTerms;
+        if (searchInput) searchInput.value = searchTerms;
+        if (searchClearBtn) searchClearBtn.hidden = !searchTerms.trim();
+        render();
         break;
+      }
 
       case "PLAN_DAY":
         closeCommandPalette();
@@ -723,31 +802,103 @@ const MomentumAI = {
     }
   },
 
+  resolveIntentMutation(intentResult) {
+    const params = intentResult?.params || {};
+    const rawChanges = params.changes || {};
+    const patch = {};
+
+    if (rawChanges.dueDate) patch.dueDate = rawChanges.dueDate;
+    if (rawChanges.priority && ["low", "medium", "high"].includes(rawChanges.priority)) {
+      patch.priority = rawChanges.priority;
+    }
+    if (rawChanges.projectName) {
+      const proj = state.projects.find((p) => p.name.toLowerCase() === rawChanges.projectName.toLowerCase());
+      if (proj) patch.projectId = proj.id;
+    }
+    if (typeof rawChanges.completed === "boolean") {
+      patch.completed = rawChanges.completed;
+      patch.completedAt = rawChanges.completed ? new Date().toISOString() : null;
+    }
+
+    let targets = [];
+    if (params.taskRef) {
+      const exact = state.todos.find((t) => t.id === params.taskRef);
+      if (exact) targets = [exact];
+    } else {
+      const filters = params.filters || {};
+      const query = (params.taskInput || "").trim();
+      const hasAnyFilter = Boolean(
+        filters.projectName || filters.priority || typeof filters.completed === "boolean" || query
+      );
+      if (hasAnyFilter) {
+        targets = state.todos.filter((t) => {
+          if (typeof filters.completed === "boolean" && t.completed !== filters.completed) return false;
+          if (filters.completed === null || filters.completed === undefined) {
+            if (t.completed && patch.completed !== false) return false;
+          }
+          if (filters.priority && t.priority !== filters.priority) return false;
+          if (filters.projectName) {
+            const proj = state.projects.find((p) => p.id === t.projectId);
+            if (!proj || proj.name.toLowerCase() !== filters.projectName.toLowerCase()) return false;
+          }
+          if (query && !matchesAdvancedSearch(t, query)) return false;
+          return true;
+        });
+      }
+    }
+
+    return { targets, patch };
+  },
+
   openBulkConfirmModal(intentResult) {
     const overlay = document.getElementById("bulkConfirmModalOverlay");
     const descEl = document.getElementById("bulkConfirmDescription");
     const itemsEl = document.getElementById("bulkConfirmItemsList");
+    const acceptBtn = document.getElementById("acceptBulkConfirmBtn");
 
-    this._pendingMutation = intentResult;
+    const { targets, patch } = this.resolveIntentMutation(intentResult);
+    this._pendingMutation = { intentResult, targets, patch };
 
     if (descEl) {
-      descEl.textContent = intentResult.naturalResponse || "Apply the following workspace changes?";
+      descEl.textContent = intentResult.naturalResponse || "Check these changes before applying them:";
     }
 
-    if (itemsEl) {
-      const changes = intentResult.params?.changes || {};
-      const changeStrings = [];
-      if (changes.dueDate) changeStrings.push(`Due date → ${changes.dueDate}`);
-      if (changes.priority) changeStrings.push(`Priority → ${changes.priority}`);
-      if (changes.completed !== null && changes.completed !== undefined) {
-        changeStrings.push(`Status → ${changes.completed ? "Completed" : "Open"}`);
-      }
+    const changeStrings = [];
+    if (patch.dueDate) changeStrings.push(`Due date → ${formatDueDate(patch.dueDate) || patch.dueDate}`);
+    if (patch.priority) changeStrings.push(`Priority → ${capitalize(patch.priority)}`);
+    if (patch.projectId) {
+      const proj = state.projects.find((p) => p.id === patch.projectId);
+      changeStrings.push(`Project → ${proj ? proj.name : "Inbox"}`);
+    }
+    if (typeof patch.completed === "boolean") {
+      changeStrings.push(`Status → ${patch.completed ? "Done" : "Open"}`);
+    }
 
-      itemsEl.innerHTML = `
-        <div class="bulk-confirm-summary-box">
-          <p><strong>Proposed changes:</strong> ${escapeHtml(changeStrings.join(", ") || "Update task details")}</p>
-        </div>
-      `;
+    const canApply = targets.length > 0 && Object.keys(patch).length > 0;
+    if (acceptBtn) acceptBtn.disabled = !canApply;
+
+    if (itemsEl) {
+      if (!canApply) {
+        itemsEl.innerHTML = `
+          <div class="bulk-confirm-summary-box">
+            <p>${targets.length === 0 ? "No matching tasks were found to update." : "No valid changes were proposed."}</p>
+          </div>
+        `;
+      } else {
+        const previewRows = targets.slice(0, 8).map((t) => `
+          <li class="bulk-confirm-task-row">
+            <span>${escapeHtml(t.title)}</span>
+            <span>${escapeHtml(t.dueDate ? formatDueDate(t.dueDate) : capitalize(t.priority))}</span>
+          </li>
+        `).join("");
+        const extra = targets.length > 8 ? `<li class="bulk-confirm-task-row"><span>…and ${targets.length - 8} more</span><span></span></li>` : "";
+        itemsEl.innerHTML = `
+          <div class="bulk-confirm-summary-box">
+            <p><strong>Proposed changes (${targets.length} task${targets.length === 1 ? "" : "s"}):</strong> ${escapeHtml(changeStrings.join(" · "))}</p>
+            <ul class="bulk-confirm-task-list">${previewRows}${extra}</ul>
+          </div>
+        `;
+      }
     }
 
     if (overlay) {
@@ -768,17 +919,19 @@ const MomentumAI = {
   async applyBulkConfirm() {
     const mutation = this._pendingMutation;
     this.closeBulkConfirmModal();
-    if (!mutation) return;
+    if (!mutation || !mutation.targets || mutation.targets.length === 0 || Object.keys(mutation.patch || {}).length === 0) {
+      return;
+    }
 
     try {
-      const { params } = mutation;
-      const changes = params?.changes || {};
-
-      if (params?.taskRef) {
-        await WorkspaceRepository.updateTask(params.taskRef, changes);
-        showToast("Task updated", 3000, null, "check");
+      const results = await Promise.allSettled(
+        mutation.targets.map((t) => WorkspaceRepository.updateTask(t.id, mutation.patch))
+      );
+      const okCount = results.filter((r) => r.status === "fulfilled").length;
+      if (okCount > 0) {
+        showToast(`Updated ${okCount} task${okCount === 1 ? "" : "s"}`, 3000, null, "check");
       } else {
-        showToast("Changes applied", 3000, null, "check");
+        showToast("Couldn't apply those changes. Please try again.", 3500);
       }
     } catch (err) {
       showToast("Failed to apply changes: " + err.message, 3500);

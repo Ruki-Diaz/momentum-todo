@@ -159,6 +159,38 @@
   color: var(--accent);
 }
 
+.sidebar-project-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.sidebar-project-item .nav-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-edit-btn {
+  opacity: 0;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.sidebar-project-item:hover .project-edit-btn,
+.sidebar-project-item:focus-within .project-edit-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .project-edit-btn {
+    opacity: 0.72;
+  }
+}
+
 .project-dot {
   width: 8px;
   height: 8px;
@@ -189,7 +221,7 @@
 .sidebar-tag-pill:hover,
 .sidebar-tag-pill.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   border-color: var(--accent);
   transform: translateY(-1px);
 }
@@ -230,7 +262,7 @@
   height: 2.1rem;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  color: white;
+  color: var(--accent-ink);
   display: grid;
   place-items: center;
   font-size: 0.9rem;
@@ -280,11 +312,13 @@
   bottom: calc(100% + 8px);
   left: 0;
   right: 0;
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
   background: var(--panel-strong);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 0.65rem;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-floating);
   z-index: 50;
   opacity: 0;
   pointer-events: none;
@@ -535,8 +569,8 @@
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow);
-  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--border-hover);
 }
 
 .stat-card:focus-visible {

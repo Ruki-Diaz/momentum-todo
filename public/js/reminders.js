@@ -441,9 +441,6 @@ const ReminderSettingsPanel = {
     document.getElementById("dailyEmailHour")?.addEventListener("change", (e) => {
       this.save({ dailyEmailHour: Number(e.target.value) });
     });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") this.close();
-    });
     document.addEventListener("momentum:reminders-changed", () => this.render());
   }
 };

@@ -6,12 +6,17 @@
 // ==========================================================================
 // 28. INITIALIZATION
 // ==========================================================================
+let ambientCanvas = null;
+
 applyTheme(state.theme);
+// Initialize Ambient WebGL Canvas before AuthManager.init() so showLanding/showAppShell can pause/resume it
+ambientCanvas = new AmbientCanvas("ambientCanvas");
 setupComposerInteractions();
 setupStatCards();
 setupUserProfileMenu();
 setupDrawerListeners();
 setupProjectModalListeners();
+ConfirmDialog.setupListeners();
 setupContextMenuListeners();
 setupCalendarNavListeners();
 setupCommandPaletteListeners();
@@ -63,6 +68,3 @@ if (state.currentView === "today") {
 
 render();
 Motion.bindSpotlight();
-
-// Initialize Ambient WebGL Canvas
-const ambientCanvas = new AmbientCanvas("ambientCanvas");

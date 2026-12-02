@@ -61,6 +61,8 @@ html {
 
   .icon-btn,
   .icon-btn-tiny,
+  .composer-options-toggle,
+  .project-edit-btn,
   .profile-editor-close {
     min-width: var(--tap-min);
     min-height: var(--tap-min);

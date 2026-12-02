@@ -23,6 +23,8 @@ class AmbientCanvas {
     this.time = 0;
     this.isRunning = false;
     this.animationFrameId = null;
+    const appShellEl = document.getElementById("appShell");
+    this.hiddenByShell = Boolean(appShellEl && appShellEl.hidden);
 
     this.init();
   }
@@ -67,25 +69,29 @@ class AmbientCanvas {
         float d3 = length(uv - p3);
         float w3 = smoothstep(0.9, 0.0, d3);
 
-        vec3 darkBase = vec3(0.07, 0.06, 0.055);
+        vec3 darkBase = vec3(0.067, 0.059, 0.051);
         vec3 darkOrange = vec3(0.94, 0.51, 0.32);
-        vec3 darkAmber = vec3(0.84, 0.64, 0.29);
-        vec3 darkGreen = vec3(0.31, 0.62, 0.46);
+        vec3 darkAmber = vec3(0.89, 0.69, 0.32);
+        vec3 darkGreen = vec3(0.36, 0.75, 0.55);
 
-        vec3 lightBase = vec3(0.96, 0.94, 0.91);
-        vec3 lightOrange = vec3(0.85, 0.42, 0.25);
-        vec3 lightAmber = vec3(0.72, 0.47, 0.14);
-        vec3 lightGreen = vec3(0.18, 0.49, 0.35);
+        vec3 darkCol = darkBase;
+        darkCol += darkOrange * (w1 * 0.24);
+        darkCol += darkGreen * (w2 * 0.14);
+        darkCol += darkAmber * (w3 * 0.12);
+        darkCol = min(darkCol, vec3(1.0));
 
-        vec3 base = mix(lightBase, darkBase, u_is_dark);
-        vec3 cOrange = mix(lightOrange, darkOrange, u_is_dark);
-        vec3 cAmber = mix(lightAmber, darkAmber, u_is_dark);
-        vec3 cGreen = mix(lightGreen, darkGreen, u_is_dark);
+        // Light mode: softly tint warm parchment (#f5efe6) instead of additive blending (which clips to white)
+        vec3 lightBase = vec3(0.961, 0.937, 0.902);
+        vec3 lightPeach = vec3(0.935, 0.790, 0.700);
+        vec3 lightSage = vec3(0.805, 0.885, 0.835);
+        vec3 lightHoney = vec3(0.945, 0.870, 0.745);
 
-        vec3 col = base;
-        col += cOrange * (w1 * (u_is_dark > 0.5 ? 0.28 : 0.14));
-        col += cGreen * (w2 * (u_is_dark > 0.5 ? 0.18 : 0.08));
-        col += cAmber * (w3 * (u_is_dark > 0.5 ? 0.14 : 0.06));
+        vec3 lightCol = lightBase;
+        lightCol = mix(lightCol, lightPeach, w1 * 0.34);
+        lightCol = mix(lightCol, lightSage, w2 * 0.26);
+        lightCol = mix(lightCol, lightHoney, w3 * 0.22);
+
+        vec3 col = mix(lightCol, darkCol, u_is_dark);
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -113,9 +119,13 @@ class AmbientCanvas {
     this.uIsDark = gl.getUniformLocation(program, "u_is_dark");
 
     this.resize();
-    window.addEventListener("resize", () => this.resize());
+    window.addEventListener("resize", () => {
+      this.resize();
+      if (!this.isRunning && !this.hiddenByShell) this.draw();
+    });
 
     window.addEventListener("mousemove", (e) => {
+      if (this.hiddenByShell || !this.isRunning) return;
       this.mouse.targetX = e.clientX / window.innerWidth;
       this.mouse.targetY = 1.0 - e.clientY / window.innerHeight;
     });
@@ -123,12 +133,14 @@ class AmbientCanvas {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         this.stop();
-      } else if (!this.reducedMotion) {
+      } else if (!this.hiddenByShell && !this.reducedMotion) {
         this.start();
       }
     });
 
-    if (this.reducedMotion) {
+    if (this.hiddenByShell) {
+      this.stop();
+    } else if (this.reducedMotion) {
       this.renderStatic();
     } else {
       this.start();
@@ -178,13 +190,13 @@ class AmbientCanvas {
   }
 
   start() {
-    if (this.isRunning) return;
+    if (this.isRunning || this.hiddenByShell || !this.gl || !this.program) return;
     this.isRunning = true;
     let lastTime = performance.now();
 
     const loop = (currentTime) => {
       if (!this.isRunning) return;
-      const delta = (currentTime - lastTime) / 1000;
+      const delta = Math.min((currentTime - lastTime) / 1000, 0.1);
       lastTime = currentTime;
 
       this.time += delta;
@@ -204,6 +216,26 @@ class AmbientCanvas {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
     }
+  }
+
+  pauseForHidden() {
+    this.hiddenByShell = true;
+    this.stop();
+  }
+
+  resumeForVisible() {
+    this.hiddenByShell = false;
+    this.resize();
+    if (this.reducedMotion) {
+      this.renderStatic();
+    } else if (!document.hidden) {
+      this.start();
+    }
+  }
+
+  redrawForTheme() {
+    if (!this.gl || !this.program) return;
+    this.draw();
   }
 
   renderStatic() {

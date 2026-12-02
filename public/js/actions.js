@@ -37,6 +37,14 @@ async function toggleTodo(id) {
           updatedTodos = [nextOccurrence, ...updatedTodos];
         }
         state.todos = updatedTodos;
+        state.undoManager.push({
+          type: "COMPLETE_TODO",
+          mode: "cloud",
+          todoId: id,
+          previousCompleted: false,
+          previousCompletedAt: todo.completedAt,
+          generatedOccurrenceId: nextOccurrence ? nextOccurrence.id : null
+        });
         render();
 
         if (state.activeDrawerTodoId === id) {
@@ -46,17 +54,29 @@ async function toggleTodo(id) {
         const toastMsg = nextOccurrence
           ? `Completed. Next occurrence scheduled for ${formatDueDate(nextOccurrence.dueDate)}`
           : "Task completed";
-        showToast(toastMsg, 3000, null, nextOccurrence ? "calendar" : "party");
+        showToast(toastMsg, 4000, () => {
+          state.undoManager.undo();
+        }, nextOccurrence ? "calendar" : "party");
       } else {
         // Cloud uncomplete
         const updated = await CloudDataStore.updateTask(id, { completed: false, completedAt: null }, todo.version || 1);
         state.todos = state.todos.map((t) => (t.id === id ? updated : t));
+        state.undoManager.push({
+          type: "COMPLETE_TODO",
+          mode: "cloud",
+          todoId: id,
+          previousCompleted: true,
+          previousCompletedAt: todo.completedAt,
+          generatedOccurrenceId: null
+        });
         render();
 
         if (state.activeDrawerTodoId === id) {
           updateDrawerStatusButton(updated);
         }
-        showToast("Task marked incomplete", 2500);
+        showToast("Task marked incomplete", 3000, () => {
+          state.undoManager.undo();
+        });
       }
     } catch (err) {
       console.error("[toggleTodo] Cloud toggle error:", err);
@@ -123,6 +143,7 @@ async function toggleTodo(id) {
 
       state.undoManager.push({
         type: "COMPLETE_TODO",
+        mode: "local",
         todoId: id,
         previousCompleted: false,
         previousCompletedAt: todo.completedAt,
@@ -166,6 +187,7 @@ async function toggleTodo(id) {
   } else {
     state.undoManager.push({
       type: "COMPLETE_TODO",
+      mode: "local",
       todoId: id,
       previousCompleted: true,
       previousCompletedAt: todo.completedAt,
@@ -206,9 +228,17 @@ async function deleteTodo(id) {
   if (WorkspaceRepository.isCloud()) {
     try {
       await CloudDataStore.deleteTask(id, todo.version || 1);
+      state.undoManager.push({
+        type: "DELETE_TODO",
+        mode: "cloud",
+        todo: { ...todo },
+        index
+      });
       state.todos = state.todos.filter((t) => t.id !== id);
       render();
-      showToast(`Deleted "${todo.title}"`, 3000);
+      showToast(`Deleted "${todo.title}"`, 4000, () => {
+        state.undoManager.undo();
+      });
     } catch (err) {
       console.error("[deleteTodo] Cloud delete error:", err);
       showToast(err.message || "Couldn't delete that task. Please try again.", 3500);
@@ -217,6 +247,7 @@ async function deleteTodo(id) {
   } else {
     state.undoManager.push({
       type: "DELETE_TODO",
+      mode: "local",
       todo: { ...todo },
       index
     });
@@ -238,7 +269,14 @@ async function clearCompleted() {
     return;
   }
 
-  if (window.confirm(`Clear ${completedTodos.length} completed task${completedTodos.length === 1 ? "" : "s"}?`)) {
+  const confirmed = await openConfirmModal({
+    title: "Clear completed tasks?",
+    message: `Remove ${completedTodos.length} completed task${completedTodos.length === 1 ? "" : "s"} from your list?`,
+    confirmLabel: `Clear ${completedTodos.length}`,
+    danger: true
+  });
+
+  if (confirmed) {
     if (WorkspaceRepository.isCloud()) {
       try {
         const results = await Promise.allSettled(
@@ -257,6 +295,7 @@ async function clearCompleted() {
     } else {
       state.undoManager.push({
         type: "CLEAR_COMPLETED",
+        mode: "local",
         clearedTodos: [...completedTodos]
       });
 
@@ -271,8 +310,24 @@ async function clearCompleted() {
   }
 }
 
+function resetSearchAndFilters() {
+  state.search = "";
+  state.filter = "all";
+  if (searchInput) searchInput.value = "";
+  if (searchClearBtn) searchClearBtn.hidden = true;
+  filterButtons.forEach((btn) => {
+    const active = btn.dataset.filter === "all";
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  render();
+}
+
 function setView(viewName) {
   state.currentView = viewName;
+
+  if (desktopSmart && !todoInput.value.trim()) desktopSmart.reset();
+  if (mobileSmart && !mobileTodoInput.value.trim()) mobileSmart.reset();
 
   if (viewName.startsWith("project:")) {
     const projId = viewName.slice(8);
@@ -306,12 +361,14 @@ function openMobileSidebar() {
 }
 
 function closeMobileSidebar() {
+  if (!appSidebar || !appSidebar.classList.contains("open")) return;
   appSidebar.classList.remove("open");
   sidebarOverlay.classList.remove("active");
   document.body.classList.remove("sidebar-open");
 }
 
 function openMobileBottomSheet() {
+  if (mobileSmart) mobileSmart.reset();
   if (state.currentView === "today") {
     mobileDueDateInput.value = getLocalDateString();
   } else if (state.currentView.startsWith("calendar:")) {
@@ -326,6 +383,7 @@ function openMobileBottomSheet() {
 }
 
 function closeMobileBottomSheet() {
+  if (!mobileComposerSheet || !mobileComposerSheet.classList.contains("open")) return;
   mobileComposerSheet.classList.remove("open");
   mobileComposerSheet.setAttribute("aria-hidden", "true");
   mobileTodoForm.reset();
@@ -350,7 +408,7 @@ function openCommandPalette() {
 }
 
 function closeCommandPalette() {
-  if (!commandPaletteOverlay) return;
+  if (!commandPaletteOverlay || !commandPaletteOverlay.classList.contains("active")) return;
 
   commandPaletteOverlay.classList.remove("active");
   commandPaletteOverlay.setAttribute("aria-hidden", "true");
@@ -556,6 +614,8 @@ function setupCommandPaletteListeners() {
         selected.action();
       }
     } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
       closeCommandPalette();
     }
   });
@@ -583,6 +643,7 @@ function openShortcutsModal() {
 }
 
 function closeShortcutsModal() {
+  if (!shortcutsModalOverlay || !shortcutsModalOverlay.classList.contains("active")) return;
   shortcutsModalOverlay.classList.remove("active");
   shortcutsModalOverlay.setAttribute("aria-hidden", "true");
   if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === "function") {
@@ -605,9 +666,151 @@ function isTypingInInput(el) {
   return ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || el.isContentEditable;
 }
 
+function isAnyModalOrDrawerOpen() {
+  if (ConfirmDialog.isOpen()) return true;
+  if (document.querySelector(".modal-overlay.active, .profile-editor-overlay.active, .dn-modal-overlay.active, .cmd-palette-overlay.active")) {
+    return true;
+  }
+  if (taskDetailsDrawer?.classList.contains("open")) return true;
+  if (mobileComposerSheet?.classList.contains("open")) return true;
+  if (controlsPanel?.classList.contains("is-open")) return true;
+  return false;
+}
+
+/** Closes only the single topmost open overlay/modal so Escape never clobbers unrelated UI. */
+function closeTopmostOverlay() {
+  if (ConfirmDialog.isOpen()) {
+    ConfirmDialog.close(false);
+    return true;
+  }
+  if (profileEditorOverlay?.classList.contains("active")) {
+    AuthManager.closeProfileEditor();
+    return true;
+  }
+  if (commandPaletteOverlay?.classList.contains("active")) {
+    closeCommandPalette();
+    return true;
+  }
+  if (taskContextMenu?.classList.contains("open")) {
+    closeContextMenu();
+    return true;
+  }
+  if (document.getElementById("deleteAccountModalOverlay")?.classList.contains("active")) {
+    AccountDataManager.closeDeleteModal();
+    return true;
+  }
+  if (document.getElementById("accountDataModalOverlay")?.classList.contains("active")) {
+    AccountDataManager.close();
+    return true;
+  }
+  if (document.getElementById("privacyModalOverlay")?.classList.contains("active")) {
+    PrivacyManager.close();
+    return true;
+  }
+  if (document.getElementById("feedbackModalOverlay")?.classList.contains("active")) {
+    FeedbackManager.close();
+    return true;
+  }
+  if (document.getElementById("reminderSettingsOverlay")?.classList.contains("active")) {
+    ReminderSettingsPanel.close();
+    return true;
+  }
+  if (document.getElementById("installGuideOverlay")?.classList.contains("active")) {
+    InstallHelper.closeGuide();
+    return true;
+  }
+  if (document.getElementById("importModalOverlay")?.classList.contains("active") && !ImportManager.isImporting) {
+    ImportManager.closeImportModal();
+    return true;
+  }
+  if (document.getElementById("onboardingModalOverlay")?.classList.contains("active")) {
+    OnboardingManager.close();
+    return true;
+  }
+  if (document.getElementById("bulkConfirmModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closeBulkConfirmModal();
+    return true;
+  }
+  if (document.getElementById("aiTaskPreviewModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closeTaskPreviewModal();
+    return true;
+  }
+  if (document.getElementById("aiDisclosureModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closeDisclosureModal();
+    return true;
+  }
+  if (document.getElementById("planMyDayModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closePlanDay();
+    return true;
+  }
+  if (document.getElementById("projectPlannerModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closeProjectPlanner();
+    return true;
+  }
+  if (document.getElementById("briefingModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closeBriefing();
+    return true;
+  }
+  if (document.getElementById("weeklyReviewModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closeWeeklyReview();
+    return true;
+  }
+  if (document.getElementById("intelligenceHubModalOverlay")?.classList.contains("active")) {
+    MomentumAI.closeHub();
+    return true;
+  }
+  if (authModalOverlay?.classList.contains("active")) {
+    AuthManager.closeSignInModal();
+    return true;
+  }
+  if (shortcutsModalOverlay?.classList.contains("active")) {
+    closeShortcutsModal();
+    return true;
+  }
+  if (projectModalOverlay?.classList.contains("active")) {
+    closeProjectModal();
+    return true;
+  }
+  if (controlsPanel?.classList.contains("is-open")) {
+    FilterSheet.close();
+    return true;
+  }
+  if (taskDetailsDrawer?.classList.contains("open")) {
+    closeTaskDetails();
+    return true;
+  }
+  if (mobileComposerSheet?.classList.contains("open")) {
+    closeMobileBottomSheet();
+    return true;
+  }
+  if (appSidebar?.classList.contains("open")) {
+    closeMobileSidebar();
+    return true;
+  }
+  if (userProfileWrap?.classList.contains("open")) {
+    userProfileWrap.classList.remove("open");
+    if (userProfileBtn) userProfileBtn.setAttribute("aria-expanded", "false");
+    return true;
+  }
+  return false;
+}
+
 function setupGlobalShortcuts() {
   window.addEventListener("keydown", (e) => {
-    // 1. Command Palette: ⌘K or Ctrl+K
+    const onLanding = typeof LandingPage !== "undefined" && LandingPage.isVisible();
+
+    // 1. Global Escape: always closes only the topmost active overlay (works on landing modals too)
+    if (e.key === "Escape") {
+      if (closeTopmostOverlay()) {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // Never fire dashboard shortcuts while the landing page is visible or booting
+    if (onLanding || state.booting) return;
+
+    // 2. Command Palette: ⌘K or Ctrl+K
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       if (commandPaletteOverlay.classList.contains("active")) {
@@ -618,33 +821,17 @@ function setupGlobalShortcuts() {
       return;
     }
 
-    // 2. Global Escape: closes active overlays
-    if (e.key === "Escape") {
-      closeCommandPalette();
-      closeShortcutsModal();
-      AuthManager.closeSignInModal();
-      closeTaskDetails();
-      closeProjectModal();
-      closeContextMenu();
-      closeMobileSidebar();
-      closeMobileBottomSheet();
-      if (userProfileWrap) {
-        userProfileWrap.classList.remove("open");
-      }
-      return;
-    }
-
-    // 3. Undo: ⌘Z or Ctrl+Z (when not typing in form inputs)
+    // 3. Undo: ⌘Z or Ctrl+Z (when not typing in form inputs and no modal open)
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-      if (!isTypingInInput(document.activeElement)) {
+      if (!isTypingInInput(document.activeElement) && !isAnyModalOrDrawerOpen() && state.undoManager.hasUndo()) {
         e.preventDefault();
         state.undoManager.undo();
         return;
       }
     }
 
-    // 4. Single-key shortcuts (Suppressed when typing in input/textarea/select)
-    if (isTypingInInput(document.activeElement)) return;
+    // 4. Single-key shortcuts (Suppressed when typing in inputs or when any modal/drawer is open)
+    if (isTypingInInput(document.activeElement) || isAnyModalOrDrawerOpen()) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
 
     const key = e.key;
@@ -659,8 +846,15 @@ function setupGlobalShortcuts() {
       }
     } else if (key === "/") {
       e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
+      if (state.currentView === "calendar") {
+        setView("today");
+      }
+      if (window.innerWidth <= 767) {
+        FilterSheet.open();
+      } else if (searchInput) {
+        searchInput.focus();
+        searchInput.select();
+      }
     } else if (key === "t" || key === "T") {
       e.preventDefault();
       setView("today");
@@ -752,6 +946,24 @@ function describeCreatedTask(todo) {
 
 const RECURRENCE_WORDS = { daily: "every day", weekdays: "every weekday", weekly: "every week", monthly: "every month" };
 
+function notifyCreatedTask(created) {
+  const msg = describeCreatedTask(created);
+  // If the new task isn't shown in the current view (e.g. scheduled for tomorrow while on Today), offer a 1-click jump.
+  const visibleNow = state.currentView === "calendar" || getVisibleTodos().some((t) => t.id === created.id);
+  if (!visibleNow && created) {
+    const jumpView = created.projectId
+      ? `project:${created.projectId}`
+      : created.dueDate && created.dueDate > getLocalDateString()
+        ? `calendar:${created.dueDate}`
+        : created.dueDate === getLocalDateString()
+          ? "today"
+          : "inbox";
+    showToast(msg, 4500, () => setView(jumpView), "check", "View");
+  } else {
+    showToast(msg, 3000, null, "check");
+  }
+}
+
 function setupTaskCreationListeners() {
   desktopSmart = SmartInput.bindComposer({
     input: todoInput,
@@ -767,8 +979,10 @@ function setupTaskCreationListeners() {
   });
 
   // Desktop Task Creation
+  let desktopSubmitting = false;
   todoForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (desktopSubmitting) return;
 
     const title = todoInput.value.trim();
     if (!title) return;
@@ -777,6 +991,7 @@ function setupTaskCreationListeners() {
     if (title.toLowerCase().startsWith("ai:") || title.toLowerCase().startsWith("/ai ") || title.toLowerCase().startsWith("!ai ")) {
       const prompt = title.replace(/^(ai:|\/ai|!ai)\s*/i, "").trim();
       todoInput.value = "";
+      desktopSmart.reset();
       collapseComposer();
       MomentumAI.parseTask(prompt);
       return;
@@ -784,6 +999,9 @@ function setupTaskCreationListeners() {
 
     const smart = desktopSmart.result();
     if (!smart.title) return;
+
+    desktopSubmitting = true;
+    if (composerSubmitBtn) composerSubmitBtn.disabled = true;
 
     try {
       const created = await WorkspaceRepository.createTask({
@@ -810,16 +1028,21 @@ function setupTaskCreationListeners() {
       desktopSmart.reset();
       collapseComposer();
       if (smart.understood > 0) GettingStarted.markTypedNaturally();
-      showToast(describeCreatedTask(created), 3000, null, "check");
+      notifyCreatedTask(created);
     } catch (err) {
       console.error("Task creation failed:", err);
       showToast(err.message || "Failed to create task.", 3500);
+    } finally {
+      desktopSubmitting = false;
+      if (composerSubmitBtn) composerSubmitBtn.disabled = false;
     }
   });
 
   // Mobile Task Creation (Bottom Sheet)
+  let mobileSubmitting = false;
   mobileTodoForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (mobileSubmitting) return;
 
     const title = mobileTodoInput.value.trim();
     if (!title) return;
@@ -827,6 +1050,7 @@ function setupTaskCreationListeners() {
     if (title.toLowerCase().startsWith("ai:") || title.toLowerCase().startsWith("/ai ") || title.toLowerCase().startsWith("!ai ")) {
       const prompt = title.replace(/^(ai:|\/ai|!ai)\s*/i, "").trim();
       mobileTodoInput.value = "";
+      mobileSmart.reset();
       closeMobileBottomSheet();
       MomentumAI.parseTask(prompt);
       return;
@@ -834,6 +1058,10 @@ function setupTaskCreationListeners() {
 
     const smart = mobileSmart.result();
     if (!smart.title) return;
+
+    const mobileSubmitBtn = mobileTodoForm.querySelector(".mobile-submit-btn");
+    mobileSubmitting = true;
+    if (mobileSubmitBtn) mobileSubmitBtn.disabled = true;
 
     try {
       const created = await WorkspaceRepository.createTask({
@@ -848,10 +1076,13 @@ function setupTaskCreationListeners() {
 
       closeMobileBottomSheet();
       if (smart.understood > 0) GettingStarted.markTypedNaturally();
-      showToast(describeCreatedTask(created), 3000, null, "check");
+      notifyCreatedTask(created);
     } catch (err) {
       console.error("Task creation failed:", err);
       showToast(err.message || "Failed to create task.", 3500);
+    } finally {
+      mobileSubmitting = false;
+      if (mobileSubmitBtn) mobileSubmitBtn.disabled = false;
     }
   });
 
@@ -865,11 +1096,22 @@ function setupTaskCreationListeners() {
     closeBottomSheetBtn.addEventListener("click", closeMobileBottomSheet);
   }
 
-  // Search Input
+  // Search Input & Clear Button
   searchInput.addEventListener("input", (event) => {
     state.search = event.target.value;
+    if (searchClearBtn) searchClearBtn.hidden = !state.search.trim();
     render();
   });
+
+  if (searchClearBtn) {
+    searchClearBtn.addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      searchClearBtn.hidden = true;
+      searchInput.focus();
+      render();
+    });
+  }
 
   // Sorting Select
   if (sortSelect) {

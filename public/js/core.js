@@ -29,24 +29,95 @@ class UndoManager {
     return this.stack.length > 0;
   }
 
-  undo() {
+  clear() {
+    this.stack = [];
+  }
+
+  async undo() {
     const action = this.pop();
     if (!action) return false;
 
+    const isCloud = WorkspaceRepository.isCloud();
+    // Never replay an action recorded in a different workspace mode
+    if (action.mode && action.mode !== (isCloud ? "cloud" : "local")) {
+      return false;
+    }
+
     if (action.type === "DELETE_TODO") {
       const { todo, index } = action;
+      if (isCloud) {
+        try {
+          const recreated = await CloudDataStore.createTask({
+            title: todo.title,
+            description: todo.description || "",
+            priority: todo.priority || "medium",
+            dueDate: todo.dueDate || null,
+            dueTime: todo.dueTime || null,
+            projectId: todo.projectId || null,
+            tags: todo.tags || [],
+            notes: todo.notes || "",
+            reminder: todo.reminder || null,
+            recurrence: todo.recurrence || "none",
+            subtasks: (todo.subtasks || []).map((s) => ({ title: s.title, completed: Boolean(s.completed) }))
+          });
+          const nextTodos = [...state.todos];
+          const insertAt = typeof index === "number" && index >= 0 && index <= nextTodos.length ? index : 0;
+          nextTodos.splice(insertAt, 0, recreated);
+          state.todos = nextTodos;
+          render();
+          showToast(`Restored "${recreated.title}"`, 2200, null, "check");
+          return true;
+        } catch (err) {
+          console.error("[UndoManager] Cloud restore failed:", err);
+          showToast("Couldn't undo deletion. Please try again.", 3000);
+          return false;
+        }
+      }
       const nextTodos = [...state.todos];
       const insertAt = typeof index === "number" && index >= 0 && index <= nextTodos.length ? index : 0;
       nextTodos.splice(insertAt, 0, todo);
       state.todos = nextTodos;
-      if (!WorkspaceRepository.isCloud()) {
-        LocalDataStore.saveTodos(state.todos);
-      }
+      LocalDataStore.saveTodos(state.todos);
       render();
-      showToast(`Restored "${todo.title}"`, 2200);
+      showToast(`Restored "${todo.title}"`, 2200, null, "check");
       return true;
     } else if (action.type === "COMPLETE_TODO") {
       const { todoId, previousCompleted, previousCompletedAt, generatedOccurrenceId } = action;
+      if (isCloud) {
+        try {
+          const current = state.todos.find((t) => t.id === todoId);
+          if (current) {
+            const updated = await CloudDataStore.updateTask(
+              todoId,
+              {
+                completed: Boolean(previousCompleted),
+                completedAt: previousCompleted ? (previousCompletedAt || new Date().toISOString()) : null,
+                generatedNextOccurrenceId: null
+              },
+              current.version || 1
+            );
+            state.todos = state.todos.map((t) => (t.id === todoId ? updated : t));
+          }
+          if (generatedOccurrenceId) {
+            const gen = state.todos.find((t) => t.id === generatedOccurrenceId);
+            if (gen) {
+              await CloudDataStore.deleteTask(gen.id, gen.version || 1).catch(() => {});
+              state.todos = state.todos.filter((t) => t.id !== generatedOccurrenceId);
+            }
+          }
+          render();
+          if (state.activeDrawerTodoId === todoId) {
+            const fresh = state.todos.find((t) => t.id === todoId);
+            if (fresh) updateDrawerStatusButton(fresh);
+          }
+          showToast("Completion undone", 2000);
+          return true;
+        } catch (err) {
+          console.error("[UndoManager] Cloud undo completion failed:", err);
+          showToast("Couldn't undo completion. Please try again.", 3000);
+          return false;
+        }
+      }
       state.todos = state.todos
         .filter((t) => t.id !== generatedOccurrenceId)
         .map((t) => {
@@ -60,33 +131,33 @@ class UndoManager {
           }
           return t;
         });
-      if (!WorkspaceRepository.isCloud()) {
-        LocalDataStore.saveTodos(state.todos);
-      }
+      LocalDataStore.saveTodos(state.todos);
       render();
+      if (state.activeDrawerTodoId === todoId) {
+        const fresh = state.todos.find((t) => t.id === todoId);
+        if (fresh) updateDrawerStatusButton(fresh);
+      }
       showToast("Completion undone", 2000);
       return true;
     } else if (action.type === "DELETE_PROJECT") {
+      if (isCloud) return false;
       const { project, affectedTodoIds } = action;
       state.projects.push(project);
       state.todos = state.todos.map((t) =>
         affectedTodoIds.includes(t.id) ? { ...t, projectId: project.id } : t
       );
-      if (!WorkspaceRepository.isCloud()) {
-        LocalDataStore.saveProjects(state.projects);
-        LocalDataStore.saveTodos(state.todos);
-      }
+      LocalDataStore.saveProjects(state.projects);
+      LocalDataStore.saveTodos(state.todos);
       render();
-      showToast(`Restored project "${project.name}"`, 2500);
+      showToast(`Restored project "${project.name}"`, 2500, null, "check");
       return true;
     } else if (action.type === "CLEAR_COMPLETED") {
+      if (isCloud) return false;
       const { clearedTodos } = action;
       state.todos = [...clearedTodos, ...state.todos];
-      if (!WorkspaceRepository.isCloud()) {
-        LocalDataStore.saveTodos(state.todos);
-      }
+      LocalDataStore.saveTodos(state.todos);
       render();
-      showToast(`Restored ${clearedTodos.length} completed task${clearedTodos.length === 1 ? "" : "s"}`, 2500);
+      showToast(`Restored ${clearedTodos.length} completed task${clearedTodos.length === 1 ? "" : "s"}`, 2500, null, "check");
       return true;
     }
 
@@ -179,6 +250,8 @@ const dueTimeInput = document.querySelector("#dueTimeInput");
 const projectInput = document.querySelector("#projectInput");
 const tagsInput = document.querySelector("#tagsInput");
 const composerOptionsRow = document.querySelector("#composerOptionsRow");
+const composerOptionsToggleBtn = document.querySelector("#composerOptionsToggleBtn");
+const composerSubmitBtn = document.querySelector("#composerSubmitBtn");
 
 // Mobile Bottom Sheet Task Composer
 const mobileAddBtn = document.querySelector("#mobileAddBtn");
@@ -196,6 +269,7 @@ const mobileTagsInput = document.querySelector("#mobileTagsInput");
 const controlsPanel = document.querySelector(".controls-panel");
 const listPanel = document.querySelector(".list-panel");
 const searchInput = document.querySelector("#searchInput");
+const searchClearBtn = document.querySelector("#searchClearBtn");
 const sortSelect = document.querySelector("#sortSelect");
 const clearCompletedBtn = document.querySelector("#clearCompletedBtn");
 const filterButtons = document.querySelectorAll(".filter-chip");
@@ -334,7 +408,7 @@ let state = {
 // ==========================================================================
 // 8. TOAST NOTIFICATION & UNDO SYSTEM
 // ==========================================================================
-function showToast(message, duration = 3000, undoCallback = null, icon = null) {
+function showToast(message, duration = 3000, actionCallback = null, icon = null, actionLabel = "Undo") {
   if (!toastContainer) return;
 
   const toast = document.createElement("div");
@@ -351,19 +425,19 @@ function showToast(message, duration = 3000, undoCallback = null, icon = null) {
   msgSpan.textContent = message;
   toast.appendChild(msgSpan);
 
-  if (undoCallback) {
-    const undoBtn = document.createElement("button");
-    undoBtn.type = "button";
-    undoBtn.className = "toast-undo-btn";
-    undoBtn.textContent = "Undo";
-    undoBtn.addEventListener("click", () => {
-      undoCallback();
+  if (actionCallback) {
+    const actionBtn = document.createElement("button");
+    actionBtn.type = "button";
+    actionBtn.className = "toast-undo-btn";
+    actionBtn.textContent = actionLabel;
+    actionBtn.addEventListener("click", () => {
+      actionCallback();
       toast.classList.add("toast-fade-out");
       setTimeout(() => {
         if (toast.parentElement) toast.remove();
       }, 200);
     });
-    toast.appendChild(undoBtn);
+    toast.appendChild(actionBtn);
   }
 
   toastContainer.appendChild(toast);
@@ -377,8 +451,91 @@ function showToast(message, duration = 3000, undoCallback = null, icon = null) {
 }
 
 // ==========================================================================
+// 8B. REUSABLE THEMED CONFIRMATION MODAL
+// ==========================================================================
+const ConfirmDialog = {
+  _resolve: null,
+  _returnFocus: null,
+
+  isOpen() {
+    return Boolean(document.getElementById("confirmModalOverlay")?.classList.contains("active"));
+  },
+
+  open({ title = "Are you sure?", message = "", confirmLabel = "Confirm", danger = true } = {}) {
+    const overlay = document.getElementById("confirmModalOverlay");
+    const titleEl = document.getElementById("confirmModalTitle");
+    const msgEl = document.getElementById("confirmModalMessage");
+    const acceptBtn = document.getElementById("acceptConfirmModalBtn");
+
+    if (!overlay || !acceptBtn) {
+      return Promise.resolve(window.confirm(message || title));
+    }
+
+    // Resolve any previous pending dialog cleanly
+    if (this._resolve) {
+      this._resolve(false);
+      this._resolve = null;
+    }
+
+    this._returnFocus = document.activeElement;
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message;
+    acceptBtn.textContent = confirmLabel;
+    acceptBtn.className = danger ? "btn-danger" : "primary-btn";
+
+    overlay.classList.add("active");
+    overlay.setAttribute("aria-hidden", "false");
+    setTimeout(() => acceptBtn.focus(), 40);
+
+    return new Promise((resolve) => {
+      this._resolve = resolve;
+    });
+  },
+
+  close(result = false) {
+    const overlay = document.getElementById("confirmModalOverlay");
+    if (overlay && overlay.classList.contains("active")) {
+      overlay.classList.remove("active");
+      overlay.setAttribute("aria-hidden", "true");
+    }
+    const resolve = this._resolve;
+    this._resolve = null;
+    if (this._returnFocus && typeof this._returnFocus.focus === "function") {
+      this._returnFocus.focus();
+    }
+    this._returnFocus = null;
+    if (resolve) resolve(result);
+  },
+
+  setupListeners() {
+    const overlay = document.getElementById("confirmModalOverlay");
+    document.getElementById("closeConfirmModalBtn")?.addEventListener("click", () => this.close(false));
+    document.getElementById("cancelConfirmModalBtn")?.addEventListener("click", () => this.close(false));
+    document.getElementById("acceptConfirmModalBtn")?.addEventListener("click", () => this.close(true));
+    overlay?.addEventListener("click", (e) => {
+      if (e.target === overlay) this.close(false);
+    });
+  }
+};
+
+function openConfirmModal(options) {
+  return ConfirmDialog.open(options);
+}
+
+// ==========================================================================
 // 9. THEME MANAGEMENT
 // ==========================================================================
+function syncThemeChrome(activeTheme) {
+  document.documentElement.setAttribute("data-theme", activeTheme);
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) {
+    metaThemeColor.setAttribute("content", activeTheme === "light" ? "#f5efe6" : "#110f0d");
+  }
+  if (typeof ambientCanvas !== "undefined" && ambientCanvas && typeof ambientCanvas.redrawForTheme === "function") {
+    ambientCanvas.redrawForTheme();
+  }
+}
+
 function applyTheme(theme, persist = true) {
   state.theme = theme;
   if (persist) {
@@ -390,21 +547,24 @@ function applyTheme(theme, persist = true) {
     activeTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
-  document.documentElement.setAttribute("data-theme", activeTheme);
+  syncThemeChrome(activeTheme);
   if (themeLabel) {
-    themeLabel.textContent = capitalize(theme);
+    themeLabel.textContent = capitalize(activeTheme);
   }
 }
 
 function toggleTheme() {
-  const nextTheme = state.theme === "dark" ? "light" : "dark";
+  const currentActive = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const nextTheme = currentActive === "dark" ? "light" : "dark";
   applyTheme(nextTheme, true);
   showToast(`Switched to ${capitalize(nextTheme)} mode`, 2000);
 }
 
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
   if (state.theme === "system") {
-    document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light");
+    const nextActive = e.matches ? "dark" : "light";
+    syncThemeChrome(nextActive);
+    if (themeLabel) themeLabel.textContent = capitalize(nextActive);
   }
 });
 
@@ -512,7 +672,7 @@ function calculateStreak(completedTodos) {
   const completionDays = new Set(
     completedTodos
       .filter((todo) => todo.completedAt)
-      .map((todo) => todo.completedAt.slice(0, 10))
+      .map((todo) => getLocalDateString(new Date(todo.completedAt)))
   );
 
   let streak = 0;

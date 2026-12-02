@@ -66,7 +66,7 @@
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--overlay-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 65;
@@ -203,20 +203,20 @@
   font-family: inherit;
   font-size: 0.9rem;
   color: var(--text);
-  background: var(--panel-subtle);
+  background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.75rem 0.9rem;
   outline: none;
   resize: vertical;
   line-height: 1.45;
-  transition: border-color 160ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .drawer-desc-input:focus,
 .drawer-notes-input:focus {
   border-color: var(--accent);
-  background: var(--panel-strong);
+  box-shadow: 0 0 0 2.5px var(--accent-glow);
 }
 
 .drawer-field-label {
@@ -246,10 +246,16 @@
   gap: 0.45rem;
   align-items: center;
   padding: 0.5rem 0.75rem;
-  background: var(--panel-subtle);
+  background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   min-height: 42px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.drawer-tags-editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2.5px var(--accent-glow);
 }
 
 .drawer-tags-list {
@@ -369,7 +375,7 @@
   width: 0.4rem;
   height: 0.4rem;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--accent-ink);
 }
 
 .subtask-title-input {
@@ -392,8 +398,16 @@
   transition: opacity 140ms ease;
 }
 
-.drawer-subtask-item:hover .subtask-delete-btn {
+.drawer-subtask-item:hover .subtask-delete-btn,
+.drawer-subtask-item:focus-within .subtask-delete-btn,
+.subtask-delete-btn:focus-visible {
   opacity: 1;
+}
+
+@media (hover: none) {
+  .subtask-delete-btn {
+    opacity: 0.75;
+  }
 }
 
 .drawer-add-subtask-form {
@@ -407,7 +421,7 @@
   padding: 0.55rem 0.85rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--panel-subtle);
+  background: var(--bg-input);
   color: var(--text);
   font-size: 0.86rem;
 }
@@ -415,6 +429,7 @@
 .subtask-add-input:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 2.5px var(--accent-glow);
 }
 
 .drawer-footer-meta {
@@ -433,7 +448,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--overlay-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 80;
@@ -454,9 +469,11 @@
   background: var(--panel-strong);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  width: min(100% - 2rem, 440px);
+  width: min(100% - 1rem, 440px);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   padding: 1.5rem;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-floating);
   transform: scale(0.96);
   transition: transform 200ms var(--ease-smooth);
 }
@@ -498,7 +515,7 @@
   padding: 0.75rem 0.95rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--panel-subtle);
+  background: var(--bg-input);
   color: var(--text);
   font-size: 0.92rem;
 }
@@ -506,6 +523,7 @@
 .modal-input:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 2.5px var(--accent-glow);
 }
 
 .color-swatches-grid {
@@ -528,9 +546,9 @@
 }
 
 .color-swatch-btn.selected {
-  border-color: #ffffff;
-  box-shadow: 0 0 12px currentColor;
-  transform: scale(1.15);
+  border-color: var(--panel-strong);
+  box-shadow: 0 0 0 2.5px var(--text), 0 0 12px currentColor;
+  transform: scale(1.12);
 }
 
 .modal-actions {
@@ -560,7 +578,30 @@
 
 .danger-btn:hover {
   background: var(--danger);
-  color: #ffffff;
+  color: var(--danger-ink);
+}
+
+/* Confirm Action Modal (replaces jarring native browser confirm dialogs) */
+.confirm-modal-overlay {
+  z-index: 105;
+}
+
+.confirm-modal-card {
+  width: min(100% - 1rem, 420px);
+}
+
+.confirm-modal-message {
+  margin: 0 0 1.4rem;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.confirm-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
 }
 
 /* --------------------------------------------------------------------------
@@ -608,6 +649,12 @@
 .context-menu-item:hover {
   background: var(--panel-subtle);
   color: var(--text);
+}
+
+.context-menu-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .context-menu-item.item-danger {

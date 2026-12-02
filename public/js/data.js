@@ -58,6 +58,7 @@ function normalizeProject(raw) {
     id: typeof raw.id === "string" && raw.id ? raw.id : crypto.randomUUID(),
     name: typeof raw.name === "string" ? raw.name.trim() : "Untitled Project",
     color: typeof raw.color === "string" ? raw.color : "#f08352",
+    version: typeof raw.version === "number" && Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1,
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : new Date().toISOString()
   };
 }
@@ -87,6 +88,8 @@ function normalizeSubtask(raw) {
     id: typeof raw.id === "string" && raw.id ? raw.id : crypto.randomUUID(),
     title: typeof raw.title === "string" ? raw.title.trim() : "",
     completed: Boolean(raw.completed),
+    position: typeof raw.position === "number" && Number.isInteger(raw.position) ? raw.position : 0,
+    version: typeof raw.version === "number" && Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1,
     createdAt: typeof raw.createdAt === "string" && raw.createdAt ? raw.createdAt : new Date().toISOString()
   };
 }
@@ -122,7 +125,8 @@ function normalizeTodo(raw, projects = DEFAULT_PROJECTS) {
       ? raw.recurrence
       : "none",
     recurrenceSeriesId: typeof raw.recurrenceSeriesId === "string" && raw.recurrenceSeriesId ? raw.recurrenceSeriesId : null,
-    generatedNextOccurrenceId: typeof raw.generatedNextOccurrenceId === "string" && raw.generatedNextOccurrenceId ? raw.generatedNextOccurrenceId : null
+    generatedNextOccurrenceId: typeof raw.generatedNextOccurrenceId === "string" && raw.generatedNextOccurrenceId ? raw.generatedNextOccurrenceId : null,
+    version: typeof raw.version === "number" && Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1
   };
 }
 
@@ -478,7 +482,7 @@ const CloudDataStore = {
       method: "POST",
       body: { title: data.title, completed: data.completed ?? false }
     });
-    return res.data;
+    return normalizeSubtask(res.data);
   },
 
   async updateSubtask(taskId, subtaskId, data, version) {
@@ -486,7 +490,7 @@ const CloudDataStore = {
       method: "PATCH",
       body: { ...data, version: version || 1 }
     });
-    return res.data;
+    return normalizeSubtask(res.data);
   },
 
   async deleteSubtask(taskId, subtaskId, version) {
@@ -527,16 +531,29 @@ const CloudDataStore = {
   queueTaskSave(taskId, updatedFields, onStatusChange) {
     let queue = this.saveQueues.get(taskId);
     if (!queue) {
-      queue = { inFlight: false, pendingData: null };
+      queue = { inFlight: false, pendingData: null, listeners: [] };
       this.saveQueues.set(taskId, queue);
     }
+
+    // Apply optimistic local preview (without altering server-confirmed version)
+    const optimisticPatch = { ...updatedFields };
+    if (optimisticPatch.dueDate === null) optimisticPatch.dueDate = "";
+    if (optimisticPatch.dueTime === null) optimisticPatch.dueTime = "";
+    state.todos = state.todos.map((t) => (t.id === taskId ? { ...t, ...optimisticPatch } : t));
+    render();
 
     queue.pendingData = { ...(queue.pendingData || {}), ...updatedFields };
     if (onStatusChange) onStatusChange("saving");
 
-    if (queue.inFlight) return;
+    const donePromise = new Promise((resolve, reject) => {
+      queue.listeners.push({ resolve, reject });
+    });
 
-    this.processTaskSaveQueue(taskId, onStatusChange);
+    if (!queue.inFlight) {
+      this.processTaskSaveQueue(taskId, onStatusChange);
+    }
+
+    return donePromise;
   },
 
   async processTaskSaveQueue(taskId, onStatusChange) {
@@ -549,11 +566,14 @@ const CloudDataStore = {
     const todo = state.todos.find((t) => t.id === taskId);
     if (!todo) {
       queue.pendingData = null;
+      const listeners = queue.listeners.splice(0);
+      listeners.forEach((l) => l.resolve(null));
       if (onStatusChange) onStatusChange("saved");
       return;
     }
 
     const payload = queue.pendingData;
+    const batchListeners = queue.listeners.splice(0);
     queue.pendingData = null;
     queue.inFlight = true;
 
@@ -561,10 +581,11 @@ const CloudDataStore = {
       const updated = await this.updateTask(taskId, payload, todo.version || 1);
       state.todos = state.todos.map((t) => (t.id === taskId ? { ...t, ...updated } : t));
       render();
+      batchListeners.forEach((l) => l.resolve(updated));
     } catch (err) {
       console.warn("[CloudDataStore] Task autosave failed:", err);
       if (err.code === "STALE_VERSION" || err.status === 409) {
-        showToast("This item changed on another device.", 3500);
+        showToast("This item changed on another device — reloaded latest.", 3500);
         try {
           const fresh = await this.getTask(taskId);
           state.todos = state.todos.map((t) => (t.id === taskId ? fresh : t));
@@ -578,6 +599,7 @@ const CloudDataStore = {
       } else {
         showToast(err.message || "Couldn't save your changes. Please try again.", 3000);
       }
+      batchListeners.forEach((l) => l.reject(err));
     } finally {
       queue.inFlight = false;
       if (queue.pendingData) {
@@ -613,13 +635,19 @@ const CloudDataStore = {
 
     try {
       const updated = await this.updateSettings(payload, state.cloudSettingsVersion || 1);
+      state.cloudSettings = { ...(state.cloudSettings || {}), ...updated };
       state.cloudSettingsVersion = updated.version || ((state.cloudSettingsVersion || 1) + 1);
     } catch (err) {
       console.warn("[CloudDataStore] Settings save failed:", err);
       if (err.code === "STALE_VERSION" || err.status === 409) {
         try {
           const fresh = await this.getSettings();
+          state.cloudSettings = fresh;
           state.cloudSettingsVersion = fresh.version;
+          // Retry once with reconciled version
+          const retried = await this.updateSettings(payload, fresh.version);
+          state.cloudSettings = { ...(state.cloudSettings || {}), ...retried };
+          state.cloudSettingsVersion = retried.version || (fresh.version + 1);
         } catch (fetchErr) {
           console.error("Failed to reconcile settings version:", fetchErr);
         }
@@ -660,6 +688,9 @@ const WorkspaceRepository = {
     this.workspaceGeneration++;
     const currentGen = this.workspaceGeneration;
 
+    if (state.undoManager && typeof state.undoManager.clear === "function") {
+      state.undoManager.clear();
+    }
     state.workspaceMode = "cloud";
     state.cloudStatus = "loading";
     state.cloudError = null;
@@ -679,12 +710,21 @@ const WorkspaceRepository = {
       if (settings) {
         state.cloudSettings = settings;
         state.cloudSettingsVersion = settings.version || 1;
-        if (settings.theme && (settings.theme === "dark" || settings.theme === "light")) {
+        if (settings.theme && (settings.theme === "dark" || settings.theme === "light" || settings.theme === "system")) {
           applyTheme(settings.theme, false);
         }
         if (settings.sortPreference) {
           state.sort = settings.sortPreference;
           if (sortSelect) sortSelect.value = state.sort;
+        }
+        // Keep client IANA timezone synced with authoritative version
+        try {
+          const clientTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+          if (clientTz && settings.timezone !== clientTz) {
+            CloudDataStore.queueSettingsSave({ timezone: clientTz });
+          }
+        } catch (tzErr) {
+          console.warn("Timezone detection failed:", tzErr);
         }
       }
 
@@ -712,6 +752,9 @@ const WorkspaceRepository = {
 
   async switchToLocal() {
     this.workspaceGeneration++;
+    if (state.undoManager && typeof state.undoManager.clear === "function") {
+      state.undoManager.clear();
+    }
     state.workspaceMode = "local";
     state.cloudStatus = "idle";
     state.cloudError = null;
@@ -740,24 +783,27 @@ const WorkspaceRepository = {
         title: taskData.title,
         description: taskData.description || "",
         priority: taskData.priority || "medium",
-        dueDate: taskData.dueDate || null,
-        dueTime: taskData.dueTime || null,
+        dueDate: taskData.dueDate || "",
+        dueTime: taskData.dueTime || "",
         projectId: taskData.projectId || null,
-        tags: taskData.tags || [],
+        tags: normalizeTags(taskData.tags || []),
         completed: false,
         createdAt: new Date().toISOString(),
         completedAt: null,
-        subtasks: (taskData.subtasks || []).map((s) => ({
+        subtasks: (taskData.subtasks || []).map((s, idx) => ({
           id: crypto.randomUUID(),
           title: s.title,
           completed: s.completed ?? false,
+          position: idx,
+          version: 1,
           createdAt: new Date().toISOString()
         })),
         notes: taskData.notes || "",
         reminder: taskData.reminder || null,
         recurrence: taskData.recurrence || "none",
         recurrenceSeriesId: null,
-        generatedNextOccurrenceId: null
+        generatedNextOccurrenceId: null,
+        version: 1
       };
       state.todos = [newTodo, ...state.todos];
       LocalDataStore.saveTodos(state.todos);
@@ -768,9 +814,12 @@ const WorkspaceRepository = {
 
   async updateTask(taskId, updatedFields, onStatusChange) {
     if (this.isCloud()) {
-      CloudDataStore.queueTaskSave(taskId, updatedFields, onStatusChange);
+      return CloudDataStore.queueTaskSave(taskId, updatedFields, onStatusChange);
     } else {
-      state.todos = state.todos.map((t) => (t.id === taskId ? { ...t, ...updatedFields } : t));
+      const normalized = { ...updatedFields };
+      if (normalized.dueDate === null) normalized.dueDate = "";
+      if (normalized.dueTime === null) normalized.dueTime = "";
+      state.todos = state.todos.map((t) => (t.id === taskId ? { ...t, ...normalized } : t));
       LocalDataStore.saveTodos(state.todos);
       if (onStatusChange) onStatusChange("saved");
       render();

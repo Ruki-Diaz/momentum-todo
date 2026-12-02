@@ -27,10 +27,10 @@
   --landing-amber:      #d7a34b;
   --landing-green:      #4e9d75;
 
-  /* Text */
-  --landing-text-primary:   #f0ebe4;
-  --landing-text-secondary: rgba(240, 235, 228, 0.55);
-  --landing-text-tertiary:  rgba(240, 235, 228, 0.32);
+  /* Text (WCAG AA/AAA verified on espresso surfaces) */
+  --landing-text-primary:   #f5efe7;
+  --landing-text-secondary: rgba(245, 239, 231, 0.74);
+  --landing-text-tertiary:  rgba(245, 239, 231, 0.58);
 
   /* Animation */
   --landing-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -604,8 +604,8 @@
 }
 
 .preview-task-priority.high {
-  background: rgba(231,76,60,0.15);
-  color: #e74c3c;
+  background: rgba(238, 122, 100, 0.16);
+  color: #ee7a64;
 }
 
 .preview-task-priority.medium {
@@ -1347,7 +1347,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(10, 9, 8, 0.75);
+  background: var(--overlay-bg, rgba(10, 9, 8, 0.72));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   opacity: 0;
@@ -1361,14 +1361,16 @@
 }
 
 .dn-modal-card {
-  background: #1c1915;
-  border: 1px solid rgba(240,131,82,0.18);
+  background: var(--panel-strong, #1e1a16);
+  border: 1px solid var(--border-focus, rgba(240,131,82,0.22));
   border-radius: 20px;
-  padding: 48px 44px;
+  padding: 40px 36px;
   width: 100%;
   max-width: 440px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   margin: 20px;
-  box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+  box-shadow: var(--shadow-floating, 0 32px 80px rgba(0,0,0,0.6));
   transform: translateY(20px) scale(0.97);
   transition: transform 0.35s var(--landing-ease-out, cubic-bezier(0.16,1,0.3,1));
 }
@@ -1381,36 +1383,36 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
 .dn-modal-brand-name {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  color: rgba(240,235,228,0.9);
+  font-family: var(--font-serif, 'DM Serif Display', Georgia, serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text, #f6f0e8);
 }
 
 .dn-modal-brand-dot {
-  color: #f08352;
+  color: var(--accent, #f08352);
   font-size: 11px;
 }
 
 .dn-modal-headline {
-  font-family: 'DM Serif Display', Georgia, serif;
+  font-family: var(--font-serif, 'DM Serif Display', Georgia, serif);
   font-size: 28px;
   font-weight: 400;
   line-height: 1.15;
-  color: rgba(240,235,228,0.95);
+  color: var(--text, #f6f0e8);
   margin: 0 0 10px;
 }
 
 .dn-modal-sub {
   font-size: 14px;
   line-height: 1.6;
-  color: rgba(240,235,228,0.5);
-  margin: 0 0 32px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--text-secondary, #c5bab0);
+  margin: 0 0 28px;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
 }
 
 .dn-modal-field {
@@ -1420,51 +1422,56 @@
 .dn-modal-label {
   display: block;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(240,235,228,0.45);
+  color: var(--muted, #a3988d);
   margin-bottom: 8px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
 }
 
 .dn-modal-input {
   width: 100%;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.1);
+  background: var(--bg-input, #171411);
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
   border-radius: 12px;
   padding: 14px 16px;
   font-size: 15px;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  color: rgba(240,235,228,0.92);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+  color: var(--text, #f6f0e8);
   outline: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   box-sizing: border-box;
 }
 
 .dn-modal-input::placeholder {
-  color: rgba(240,235,228,0.25);
+  color: var(--muted, #a3988d);
+  opacity: 0.75;
 }
 
 .dn-modal-input:focus {
-  border-color: rgba(240,131,82,0.5);
-  background: rgba(240,131,82,0.04);
+  border-color: var(--accent, #f08352);
+  box-shadow: 0 0 0 3px var(--accent-glow, rgba(240,131,82,0.22));
 }
 
 .dn-modal-hint {
   font-size: 12px;
-  color: rgba(240,235,228,0.3);
-  margin: 8px 0 28px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--muted, #a3988d);
+  margin: 8px 0 24px;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
   line-height: 1.5;
 }
 
 .dn-modal-error {
   font-size: 13px;
-  color: #e74c3c;
+  color: var(--danger, #ee7a64);
+  background: var(--danger-soft, rgba(238,122,100,0.15));
+  border: 1px solid var(--danger, #ee7a64);
+  border-radius: 10px;
+  padding: 10px 12px;
   margin: 0 0 16px;
   display: none;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
 }
 
 .dn-modal-actions {
@@ -1475,14 +1482,14 @@
 
 .dn-modal-submit {
   width: 100%;
-  padding: 14px;
-  background: var(--landing-orange, #f08352);
-  color: #0d0b09;
+  padding: 13px 18px;
+  background: linear-gradient(135deg, var(--accent, #f08352) 0%, var(--accent-deep, #d96634) 100%);
+  color: var(--accent-ink, #16110d);
   border: none;
   border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
   cursor: pointer;
   transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
   display: flex;
@@ -1492,9 +1499,9 @@
 }
 
 .dn-modal-submit:hover:not(:disabled) {
-  background: #f5925f;
+  background: linear-gradient(135deg, var(--accent-hover, #f89a6e) 0%, var(--accent, #f08352) 100%);
   transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(240,131,82,0.35);
+  box-shadow: 0 6px 24px var(--accent-glow, rgba(240,131,82,0.3));
 }
 
 .dn-modal-submit:disabled {
@@ -1505,8 +1512,8 @@
 .dn-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(0,0,0,0.25);
-  border-top-color: #0d0b09;
+  border: 2px solid color-mix(in srgb, var(--accent-ink, #16110d) 25%, transparent);
+  border-top-color: var(--accent-ink, #16110d);
   border-radius: 50%;
   animation: dn-spin 0.7s linear infinite;
 }
@@ -1525,7 +1532,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(10, 9, 8, 0.65);
+  background: var(--overlay-bg, rgba(10, 9, 8, 0.65));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   opacity: 0;
@@ -1539,14 +1546,16 @@
 }
 
 .profile-editor-card {
-  background: #1c1915;
-  border: 1px solid rgba(255,255,255,0.08);
+  background: var(--panel-strong, #1e1a16);
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
   border-radius: 18px;
-  padding: 32px 32px 28px;
+  padding: 28px 28px 24px;
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   margin: 20px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  box-shadow: var(--shadow-floating, 0 24px 60px rgba(0,0,0,0.5));
   transform: translateY(16px) scale(0.98);
   transition: transform 0.3s var(--landing-ease-out, cubic-bezier(0.16,1,0.3,1));
 }
@@ -1559,24 +1568,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .profile-editor-title {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 17px;
+  font-family: var(--font-serif, 'DM Serif Display', Georgia, serif);
+  font-size: 20px;
   font-weight: 600;
-  color: rgba(240,235,228,0.92);
+  color: var(--text, #f6f0e8);
   margin: 0;
 }
 
 .profile-editor-close {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   border: none;
-  background: rgba(255,255,255,0.06);
-  color: rgba(240,235,228,0.6);
+  background: var(--panel-subtle, rgba(255,255,255,0.06));
+  color: var(--muted, #a3988d);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1585,8 +1594,8 @@
 }
 
 .profile-editor-close:hover {
-  background: rgba(255,255,255,0.1);
-  color: rgba(240,235,228,0.9);
+  background: var(--bg-hover, rgba(255,255,255,0.1));
+  color: var(--text, #f6f0e8);
 }
 
 .profile-editor-field {
@@ -1596,51 +1605,56 @@
 .profile-editor-label {
   display: block;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(240,235,228,0.4);
+  color: var(--muted, #a3988d);
   margin-bottom: 7px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
 }
 
 .profile-editor-input {
   width: 100%;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.09);
+  background: var(--bg-input, #171411);
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
   border-radius: 10px;
   padding: 11px 14px;
   font-size: 14px;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  color: rgba(240,235,228,0.88);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+  color: var(--text, #f6f0e8);
   outline: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   box-sizing: border-box;
 }
 
 .profile-editor-input:focus {
-  border-color: rgba(240,131,82,0.45);
-  background: rgba(240,131,82,0.03);
+  border-color: var(--accent, #f08352);
+  box-shadow: 0 0 0 3px var(--accent-glow, rgba(240,131,82,0.22));
 }
 
 .profile-editor-input:read-only {
-  color: rgba(240,235,228,0.38);
+  background: var(--panel-subtle);
+  color: var(--muted);
   cursor: default;
 }
 
 .profile-editor-hint {
-  font-size: 11px;
-  color: rgba(240,235,228,0.28);
-  margin: 5px 0 0;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  color: var(--muted, #a3988d);
+  margin: 6px 0 0;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
 }
 
 .profile-editor-error {
   font-size: 13px;
-  color: #e74c3c;
+  color: var(--danger, #ee7a64);
+  background: var(--danger-soft, rgba(238,122,100,0.15));
+  border: 1px solid var(--danger, #ee7a64);
+  border-radius: 10px;
+  padding: 10px 12px;
   margin: 0 0 14px;
   display: none;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
 }
 
 .profile-editor-footer {
@@ -1651,16 +1665,16 @@
 
 .profile-editor-save {
   flex: 1;
-  padding: 11px;
-  background: #f08352;
-  color: #0d0b09;
+  padding: 11px 16px;
+  background: linear-gradient(135deg, var(--accent, #f08352) 0%, var(--accent-deep, #d96634) 100%);
+  color: var(--accent-ink, #16110d);
   border: none;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.15s ease;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1668,8 +1682,9 @@
 }
 
 .profile-editor-save:hover:not(:disabled) {
-  background: #f5925f;
+  background: linear-gradient(135deg, var(--accent-hover, #f89a6e) 0%, var(--accent, #f08352) 100%);
   transform: translateY(-1px);
+  box-shadow: 0 4px 16px var(--accent-glow);
 }
 
 .profile-editor-save:disabled {
@@ -1679,20 +1694,21 @@
 
 .profile-editor-cancel {
   padding: 11px 18px;
-  background: rgba(255,255,255,0.05);
-  color: rgba(240,235,228,0.6);
-  border: 1px solid rgba(255,255,255,0.08);
+  background: var(--panel-subtle, rgba(255,255,255,0.05));
+  color: var(--text-secondary, #c5bab0);
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
   border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .profile-editor-cancel:hover {
-  background: rgba(255,255,255,0.09);
-  color: rgba(240,235,228,0.85);
+  background: var(--bg-hover, rgba(255,255,255,0.09));
+  border-color: var(--border-hover);
+  color: var(--text, #f6f0e8);
 }
 
 /* ==========================================================================
@@ -1821,16 +1837,17 @@
   }
 }
 
-/* Quiet but readable (≈6:1 on the landing background) and easy to tap */
+/* Quiet but readable (≈7:1 on the landing background) and easy to tap */
 .landing-local-mode-link {
   min-height: 44px;
   font-size: 14px;
-  color: rgba(240, 235, 228, 0.62);
+  color: rgba(245, 239, 231, 0.72);
   text-decoration: underline;
-  text-decoration-color: rgba(240, 235, 228, 0.25);
+  text-decoration-color: rgba(245, 239, 231, 0.32);
   text-underline-offset: 4px;
 }
 
 .landing-local-mode-link:hover {
   color: var(--landing-text-primary);
+  text-decoration-color: var(--landing-orange);
 }

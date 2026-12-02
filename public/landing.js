@@ -32,6 +32,7 @@ class LandingCanvasEngine {
     this.mouse = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5 };
     this.time = 0;
     this.isRunning = false;
+    this.pausedByHide = false;
     this.animationFrameId = null;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -168,16 +169,19 @@ class LandingCanvasEngine {
 
     this._resize();
 
-    this._onResize = () => this._resize();
+    this._onResize = () => {
+      this._resize();
+      if (!this.isRunning && !this.pausedByHide) this._draw();
+    };
     this._onMouseMove = (e) => {
+      if (this.pausedByHide || !this.isRunning) return;
       this.mouse.targetX = e.clientX / window.innerWidth;
       this.mouse.targetY = 1.0 - e.clientY / window.innerHeight;
     };
     this._onVisibility = () => {
       if (document.hidden) {
         this.stop();
-      } else if (this.isRunning === false && !this.reducedMotion) {
-        // Only restart if we were running before
+      } else if (!this.pausedByHide && !this.isRunning && !this.reducedMotion) {
         this.start();
       }
     };
@@ -248,12 +252,12 @@ class LandingCanvasEngine {
   }
 
   start() {
-    if (this.isRunning || !this.gl) return;
+    if (this.isRunning || this.pausedByHide || !this.gl) return;
     this.isRunning = true;
     let lastTime = performance.now();
     const loop = (now) => {
       if (!this.isRunning) return;
-      const delta = (now - lastTime) / 1000;
+      const delta = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       this.time += delta;
       // Smooth mouse lerp — more languid than dashboard
@@ -270,6 +274,21 @@ class LandingCanvasEngine {
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
+    }
+  }
+
+  pause() {
+    this.pausedByHide = true;
+    this.stop();
+  }
+
+  resume() {
+    this.pausedByHide = false;
+    this._resize();
+    if (this.reducedMotion) {
+      this._drawStatic();
+    } else if (!document.hidden) {
+      this.start();
     }
   }
 
@@ -305,6 +324,9 @@ const LandingPage = (function () {
   // --------------------------------------------------------------------------
 
   function _setupScrollReveal() {
+    _observers.forEach((obs) => obs.disconnect());
+    _observers = [];
+
     const revealEls = document.querySelectorAll(
       ".landing-hero-eyebrow, .landing-hero-headline, .landing-hero-sub, " +
       ".landing-hero-actions, .landing-local-mode-link, .landing-hero-preview, " +
@@ -431,7 +453,7 @@ const LandingPage = (function () {
     if (!_canvas) {
       _canvas = new LandingCanvasEngine("landingCanvas");
     } else {
-      _canvas.start();
+      _canvas.resume();
     }
 
     // Setup scroll / reveal effects & CTA hooks
@@ -454,7 +476,7 @@ const LandingPage = (function () {
     _isVisible = false;
 
     // Pause WebGL — don't destroy; sign-out may show landing again
-    if (_canvas) _canvas.stop();
+    if (_canvas) _canvas.pause();
 
     _teardownNav();
   }

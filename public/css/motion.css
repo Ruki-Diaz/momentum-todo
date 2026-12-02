@@ -83,7 +83,7 @@
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 0;
-  background: #fff;
+  background: var(--accent-ink);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / contain no-repeat;
   animation: check-draw var(--dur-base) var(--ease-out) 60ms both;
@@ -500,6 +500,7 @@
   .import-btn-spinner,
   .ai-thinking-spinner,
   .ai-thinking-spinner-sm,
+  .spinner-dot,
   .dn-spinner {
     animation-duration: 1.6s !important;
     animation-iteration-count: infinite !important;

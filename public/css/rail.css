@@ -105,7 +105,7 @@
 
 .mini-cal-day.today {
   background: var(--accent);
-  color: white;
+  color: var(--accent-ink);
   font-weight: 700;
   box-shadow: 0 0 10px var(--accent-glow);
 }
@@ -130,7 +130,7 @@
 }
 
 .mini-cal-day.today.has-tasks::after {
-  background: white;
+  background: var(--accent-ink);
 }
 
 /* Up Next List */
@@ -347,7 +347,7 @@
 .gs-item.is-done .gs-check {
   border-color: var(--success);
   background: var(--success);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 @media (pointer: coarse) {

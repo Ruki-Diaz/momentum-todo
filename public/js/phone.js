@@ -51,7 +51,6 @@ const FilterSheet = {
     document.getElementById("closeFilterSheetBtn")?.addEventListener("click", () => this.close());
     document.getElementById("filterSheetBackdrop")?.addEventListener("click", () => this.close());
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") this.close();
       // Keep keyboard focus inside the sheet while it's open.
       if (e.key === "Tab" && controlsPanel.classList.contains("is-open")) {
         const focusables = [...controlsPanel.querySelectorAll("button, input, select")].filter((el) => el.offsetParent !== null);
@@ -162,9 +161,6 @@ const InstallHelper = {
     document.getElementById("installGuideDoneBtn")?.addEventListener("click", () => this.closeGuide());
     document.getElementById("installGuideOverlay")?.addEventListener("click", (e) => {
       if (e.target.id === "installGuideOverlay") this.closeGuide();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") this.closeGuide();
     });
     const link = document.getElementById("installGuideUrl");
     if (link) link.textContent = window.location.host || "momentumtodo.vercel.app";

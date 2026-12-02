@@ -2,15 +2,15 @@
    7. SMART 2-STATE TASK COMPOSER (COLLAPSED / EXPANDED)
    -------------------------------------------------------------------------- */
 .composer-panel {
-  border-color: rgba(240, 131, 82, 0.22);
+  border-color: var(--border-focus);
   background: var(--panel-strong);
   margin-top: 1.35rem;
   transition: border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .composer-panel.is-expanded {
-  border-color: rgba(240, 131, 82, 0.45);
-  box-shadow: 0 8px 30px rgba(240, 131, 82, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 8px 30px var(--accent-soft);
 }
 
 .todo-form {
@@ -27,30 +27,57 @@
 #todoInput,
 #mobileTodoInput {
   flex: 1;
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 500;
-  padding: 0.95rem 1.3rem;
+  padding: 0.9rem 1.2rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--panel-subtle);
+  background: var(--bg-input);
   color: var(--text);
-  transition: all 180ms var(--ease-smooth);
+  transition: border-color 180ms var(--ease-smooth), background-color 180ms ease, box-shadow 180ms ease;
+}
+
+#todoInput::placeholder,
+#mobileTodoInput::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
 }
 
 #todoInput:focus,
 #mobileTodoInput:focus {
   outline: none;
   border-color: var(--accent);
-  background: var(--bg);
+  background: var(--bg-input);
   box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.composer-options-toggle {
+  flex-shrink: 0;
+  width: 2.55rem;
+  height: 2.55rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--panel-subtle);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 160ms var(--ease-smooth);
+}
+
+.composer-options-toggle:hover,
+.composer-panel.is-expanded .composer-options-toggle {
+  border-color: var(--border-focus);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .composer-submit-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.95rem 1.5rem;
-  font-size: 0.95rem;
+  gap: 0.5rem;
+  padding: 0.9rem 1.4rem;
+  font-size: 0.94rem;
   white-space: nowrap;
 }
 
@@ -185,59 +212,102 @@ button {
 .select-input,
 .date-input,
 .time-input,
-.tags-input {
+.tags-input,
+.text-input {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border-radius: 11px;
   border: 1px solid var(--border);
-  background: var(--panel-strong);
+  background: var(--bg-input);
   color: var(--text);
   font-size: 0.88rem;
-  transition: all 160ms var(--ease-smooth);
+  transition: border-color 160ms var(--ease-smooth), box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .select-input:focus,
 .date-input:focus,
 .time-input:focus,
-.tags-input:focus {
+.tags-input:focus,
+.text-input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
+  box-shadow: 0 0 0 2.5px var(--accent-glow);
+}
+
+.select-input:disabled,
+.date-input:disabled,
+.time-input:disabled,
+.tags-input:disabled,
+.text-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* --------------------------------------------------------------------------
    8. BUTTONS & CHIPS
    -------------------------------------------------------------------------- */
 .primary-btn,
+.btn-secondary,
 .ghost-btn,
 .filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   border: 0;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: transform 180ms var(--ease-smooth), background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+  line-height: 1.2;
+  transition: transform 180ms var(--ease-smooth), background-color 180ms ease, box-shadow 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease;
   font-weight: 600;
 }
 
-.primary-btn:hover,
-.ghost-btn:hover,
-.filter-chip:hover {
+.primary-btn:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled),
+.ghost-btn:hover:not(:disabled),
+.filter-chip:hover:not(:disabled) {
   transform: translateY(-1.5px);
 }
 
 .primary-btn {
+  padding: 0.68rem 1.25rem;
+  font-size: 0.9rem;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
-  color: white;
+  color: var(--accent-ink);
   box-shadow: 0 5px 18px var(--accent-glow);
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent) 100%);
   box-shadow: 0 7px 22px var(--accent-glow);
 }
 
-.primary-btn:active,
-.ghost-btn:active,
-.filter-chip:active {
+.primary-btn:disabled,
+.btn-secondary:disabled,
+.ghost-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  padding: 0.65rem 1.15rem;
+  font-size: 0.88rem;
+  background: var(--panel-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+.primary-btn:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.ghost-btn:active:not(:disabled),
+.filter-chip:active:not(:disabled) {
   transform: translateY(0);
 }
 
@@ -249,10 +319,26 @@ button {
   font-size: 0.86rem;
 }
 
-.ghost-btn:hover {
+.ghost-btn:hover:not(:disabled) {
   background: var(--panel-subtle);
   color: var(--text);
   border-color: var(--border-focus);
+}
+
+.btn-sm {
+  padding: 0.48rem 0.95rem;
+  font-size: 0.82rem;
+}
+
+.spinner-dot {
+  width: 15px;
+  height: 15px;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 .icon-btn,
@@ -325,20 +411,51 @@ button {
 
 #searchInput {
   width: 100%;
-  padding: 0.6rem 0.95rem 0.6rem 2.4rem;
+  padding: 0.6rem 2.2rem 0.6rem 2.4rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
-  background: var(--panel-subtle);
+  background: var(--bg-input);
   color: var(--text);
   font-size: 0.9rem;
-  transition: all 180ms ease;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
 #searchInput:focus {
   outline: none;
   border-color: var(--accent);
-  background: var(--bg);
-  box-shadow: 0 0 0 2px var(--accent-glow);
+  background: var(--bg-input);
+  box-shadow: 0 0 0 2.5px var(--accent-glow);
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 0.45rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.search-clear-btn:hover {
+  background: var(--panel-subtle);
+  color: var(--text);
+}
+
+.search-clear-btn[hidden] {
+  display: none;
+}
+
+.controls-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 
 /* --------------------------------------------------------------------------
@@ -401,12 +518,8 @@ button {
 
 .todo-item:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-[data-theme="light"] .todo-item:hover {
-  border-color: rgba(74, 55, 37, 0.2);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--border-hover);
 }
 
 .todo-item.completing,
@@ -459,7 +572,7 @@ button {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--accent-ink);
 }
 
 @keyframes checkmarkPop {
@@ -638,4 +751,16 @@ button {
 
 .empty-state-cta {
   margin-top: 0.5rem;
+}
+
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 0.5rem;
+}
+
+.empty-state-actions .empty-state-cta {
+  margin-top: 0;
 }

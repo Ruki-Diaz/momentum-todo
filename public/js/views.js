@@ -176,6 +176,9 @@ function renderFullCalendar() {
     cell.addEventListener("click", () => {
       state.selectedCalendarDate = dateStr;
       renderFullCalendar();
+      if (typeof desktopSmart !== "undefined" && desktopSmart && !todoInput.value.trim()) {
+        desktopSmart.reset();
+      }
       dueDateInput.value = dateStr;
       mobileDueDateInput.value = dateStr;
       expandComposer();
@@ -553,11 +556,17 @@ function moveNavIndicator() {
 }
 
 function renderProjectsNav() {
+  const prevDesktopProject = projectInput ? projectInput.value : "";
+  const prevMobileProject = mobileProjectInput ? mobileProjectInput.value : "";
+
   projectsNavList.innerHTML = "";
   projectInput.innerHTML = '<option value="">Inbox</option>';
   mobileProjectInput.innerHTML = '<option value="">Inbox</option>';
 
+  const validProjectIds = new Set();
+
   state.projects.forEach((proj) => {
+    validProjectIds.add(proj.id);
     const openInProject = state.todos.filter(
       (t) => t.projectId === proj.id && !t.completed
     ).length;
@@ -593,7 +602,23 @@ function renderProjectsNav() {
       openProjectModal(proj.id);
     });
 
-    li.append(button);
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "icon-btn-tiny project-edit-btn";
+    editBtn.setAttribute("aria-label", `Edit project ${proj.name}`);
+    editBtn.title = `Edit ${proj.name}`;
+    editBtn.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+    `;
+    editBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProjectModal(proj.id);
+    });
+
+    li.append(button, editBtn);
     projectsNavList.append(li);
 
     const option = document.createElement("option");
@@ -602,6 +627,27 @@ function renderProjectsNav() {
     projectInput.append(option.cloneNode(true));
     mobileProjectInput.append(option);
   });
+
+  // Restore composer project selections instead of silently resetting them to Inbox on every render
+  const viewProjectId = state.currentView.startsWith("project:") ? state.currentView.slice(8) : "";
+  if (projectInput) {
+    if (prevDesktopProject && validProjectIds.has(prevDesktopProject)) {
+      projectInput.value = prevDesktopProject;
+    } else if (viewProjectId && validProjectIds.has(viewProjectId)) {
+      projectInput.value = viewProjectId;
+    } else {
+      projectInput.value = "";
+    }
+  }
+  if (mobileProjectInput) {
+    if (prevMobileProject && validProjectIds.has(prevMobileProject)) {
+      mobileProjectInput.value = prevMobileProject;
+    } else if (viewProjectId && validProjectIds.has(viewProjectId)) {
+      mobileProjectInput.value = viewProjectId;
+    } else {
+      mobileProjectInput.value = "";
+    }
+  }
 }
 
 function renderTagsNav() {
@@ -681,7 +727,7 @@ function buildCloudErrorElement(errorMessage, onRetry) {
   `;
   const retryBtn = document.createElement("button");
   retryBtn.type = "button";
-  retryBtn.className = "btn btn-primary cloud-retry-btn";
+  retryBtn.className = "primary-btn cloud-retry-btn";
   retryBtn.innerHTML = `
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="23 4 23 10 17 10"></polyline>
@@ -696,7 +742,8 @@ function buildCloudErrorElement(errorMessage, onRetry) {
 }
 
 function buildEmptyStateElement() {
-  if (FirstRun.shouldOffer()) return FirstRun.buildCard();
+  const hasSearchOrFilter = state.search.trim().length > 0 || state.filter !== "all";
+  if (!hasSearchOrFilter && FirstRun.shouldOffer()) return FirstRun.buildCard();
 
   const li = document.createElement("li");
   li.className = "empty-state";
@@ -710,6 +757,27 @@ function buildEmptyStateElement() {
 
   const text = document.createElement("p");
   text.className = "empty-state-text";
+
+  if (hasSearchOrFilter) {
+    title.textContent = "No matching tasks.";
+    text.textContent = state.search.trim()
+      ? `Nothing matched “${state.search.trim()}” in this view.`
+      : `No ${state.filter === "done" ? "completed" : "open"} tasks in this view.`;
+
+    const actionsRow = document.createElement("div");
+    actionsRow.className = "empty-state-actions";
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "ghost-btn empty-state-cta";
+    resetBtn.textContent = "Reset search & filters";
+    resetBtn.addEventListener("click", () => {
+      resetSearchAndFilters();
+    });
+    actionsRow.append(resetBtn);
+    li.append(dot, title, text, actionsRow);
+    return li;
+  }
 
   const ctaBtn = document.createElement("button");
   ctaBtn.type = "button";
@@ -959,7 +1027,7 @@ function renderSecondaryRail() {
 
   const thisWeekCompleted = state.todos.filter((t) => {
     if (!t.completed) return false;
-    const date = (t.completedAt || t.createdAt).slice(0, 10);
+    const date = getLocalDateString(new Date(t.completedAt || t.createdAt));
     return date >= mondayStr && date <= sundayStr;
   }).length;
 

@@ -10,11 +10,17 @@ function expandComposer() {
   if (composerPanel) {
     composerPanel.classList.add("is-expanded");
   }
+  if (composerOptionsToggleBtn) {
+    composerOptionsToggleBtn.setAttribute("aria-expanded", "true");
+  }
 }
 
 function collapseComposer() {
   if (composerPanel) {
     composerPanel.classList.remove("is-expanded");
+  }
+  if (composerOptionsToggleBtn) {
+    composerOptionsToggleBtn.setAttribute("aria-expanded", "false");
   }
 }
 
@@ -25,6 +31,15 @@ function setupComposerInteractions() {
   todoInput.addEventListener("input", expandComposer);
   if (composerOptionsRow) {
     composerOptionsRow.addEventListener("click", expandComposer);
+  }
+  if (composerOptionsToggleBtn) {
+    composerOptionsToggleBtn.addEventListener("click", () => {
+      if (composerPanel.classList.contains("is-expanded")) {
+        collapseComposer();
+      } else {
+        expandComposer();
+      }
+    });
   }
 
   document.addEventListener("click", (e) => {
@@ -41,10 +56,17 @@ function setupComposerInteractions() {
   });
 }
 
+function autoResizeDrawerTitle() {
+  if (!drawerTitleInput) return;
+  drawerTitleInput.style.height = "auto";
+  drawerTitleInput.style.height = `${Math.max(36, drawerTitleInput.scrollHeight)}px`;
+}
+
 function populateDrawerInputs(todo) {
   if (!todo) return;
 
   drawerTitleInput.value = todo.title;
+  autoResizeDrawerTitle();
   drawerDescInput.value = todo.description || "";
   drawerPriorityInput.value = todo.priority || "medium";
   drawerDueDateInput.value = todo.dueDate || "";
@@ -111,22 +133,22 @@ function flushDrawerAutosave() {
   const description = drawerDescInput.value;
   const priority = drawerPriorityInput.value;
   const projectId = drawerProjectInput.value || null;
-  const dueDate = drawerDueDateInput.value || null;
-  const dueTime = drawerDueTimeInput.value || null;
+  const dueDateVal = drawerDueDateInput.value || "";
+  const dueTimeVal = drawerDueTimeInput.value || "";
   const recurrence = drawerRecurrenceInput.value || "none";
   const reminder = drawerReminderInput.value || null;
   const notes = drawerNotesInput.value;
 
   const hasChanged =
     todo.title !== title ||
-    todo.description !== description ||
-    todo.priority !== priority ||
-    todo.projectId !== projectId ||
-    todo.dueDate !== dueDate ||
-    todo.dueTime !== dueTime ||
-    todo.recurrence !== recurrence ||
-    todo.reminder !== reminder ||
-    todo.notes !== notes;
+    (todo.description || "") !== description ||
+    (todo.priority || "medium") !== priority ||
+    (todo.projectId || null) !== projectId ||
+    (todo.dueDate || "") !== dueDateVal ||
+    (todo.dueTime || "") !== dueTimeVal ||
+    (todo.recurrence || "none") !== recurrence ||
+    (todo.reminder || null) !== reminder ||
+    (todo.notes || "") !== notes;
 
   if (hasChanged) {
     const changedFields = {
@@ -134,8 +156,8 @@ function flushDrawerAutosave() {
       description,
       priority,
       projectId,
-      dueDate,
-      dueTime,
+      dueDate: dueDateVal || null,
+      dueTime: dueTimeVal || null,
       recurrence,
       reminder,
       notes
@@ -169,15 +191,30 @@ function openTaskDetails(todoId) {
   state.lastFocusedElement = document.activeElement;
   state.activeDrawerTodoId = todoId;
 
+  // Clear any stale AI breakdown or reminder card from a previously opened task
+  const aiBreakdownContainer = document.getElementById("drawerBreakDownAiContainer");
+  if (aiBreakdownContainer) {
+    aiBreakdownContainer.style.display = "none";
+    aiBreakdownContainer.innerHTML = "";
+  }
+  const drawerReminderSlot = document.getElementById("drawerReminderPrompt");
+  if (drawerReminderSlot) {
+    drawerReminderSlot.hidden = true;
+    drawerReminderSlot.textContent = "";
+    delete drawerReminderSlot.dataset.state;
+  }
+
   populateDrawerInputs(todo);
 
   taskDetailsDrawer.classList.add("open");
   taskDetailsDrawer.setAttribute("aria-hidden", "false");
   drawerOverlay.classList.add("active");
   drawerOverlay.setAttribute("aria-hidden", "false");
+  requestAnimationFrame(autoResizeDrawerTitle);
 }
 
 function closeTaskDetails() {
+  if (!taskDetailsDrawer || !taskDetailsDrawer.classList.contains("open")) return;
   flushDrawerAutosave();
 
   state.activeDrawerTodoId = null;
@@ -195,10 +232,14 @@ function updateDrawerStatusButton(todo) {
   if (!drawerToggleStatusBtn) return;
   drawerToggleStatusBtn.classList.toggle("is-completed", todo.completed);
   drawerStatusText.textContent = todo.completed ? "Done" : "Not done";
+  if (drawerCompletedAtLabel) {
+    drawerCompletedAtLabel.textContent = todo.completedAt ? `Completed: ${formatTimestamp(todo.completedAt)}` : "";
+  }
 }
 
 function renderDrawerTags(todo) {
   drawerTagsList.innerHTML = "";
+  const todoId = todo.id;
   (todo.tags || []).forEach((tag) => {
     const chip = document.createElement("span");
     chip.className = "drawer-tag-chip";
@@ -207,10 +248,12 @@ function renderDrawerTags(todo) {
       <button type="button" class="drawer-tag-remove" aria-label="Remove tag #${escapeHtml(tag)}">&times;</button>
     `;
     chip.querySelector(".drawer-tag-remove").addEventListener("click", async () => {
-      const nextTags = (todo.tags || []).filter((t) => t !== tag);
-      todo.tags = nextTags;
-      await WorkspaceRepository.updateTask(todo.id, { tags: nextTags });
-      renderDrawerTags(todo);
+      const current = state.todos.find((t) => t.id === todoId);
+      if (!current) return;
+      const nextTags = (current.tags || []).filter((t) => t !== tag);
+      await WorkspaceRepository.updateTask(todoId, { tags: nextTags });
+      const fresh = state.todos.find((t) => t.id === todoId);
+      if (fresh && state.activeDrawerTodoId === todoId) renderDrawerTags(fresh);
     });
     drawerTagsList.appendChild(chip);
   });
@@ -247,8 +290,15 @@ function renderDrawerSubtasks(todo) {
     titleInput.type = "text";
     titleInput.className = "subtask-title-input";
     titleInput.value = st.title;
+    titleInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        titleInput.blur();
+      }
+    });
     titleInput.addEventListener("blur", async () => {
       const newTitle = titleInput.value.trim() || st.title;
+      titleInput.value = newTitle;
       if (newTitle !== st.title) {
         st.title = newTitle;
         await WorkspaceRepository.updateSubtask(todo.id, st.id, { title: newTitle });
@@ -279,14 +329,20 @@ function setupDrawerListeners() {
   drawerCloseBtn.addEventListener("click", closeTaskDetails);
   drawerOverlay.addEventListener("click", closeTaskDetails);
 
-  drawerToggleStatusBtn.addEventListener("click", () => {
+  drawerToggleStatusBtn.addEventListener("click", async () => {
     if (!state.activeDrawerTodoId) return;
-    toggleTodo(state.activeDrawerTodoId);
-    const todo = state.todos.find((t) => t.id === state.activeDrawerTodoId);
+    const currentId = state.activeDrawerTodoId;
+    const todo = state.todos.find((t) => t.id === currentId);
     if (todo) {
-      updateDrawerStatusButton(todo);
+      // Optimistically reflect status immediately while completion animation/API runs
+      updateDrawerStatusButton({ ...todo, completed: !todo.completed, completedAt: !todo.completed ? new Date().toISOString() : null });
     }
+    await toggleTodo(currentId);
   });
+
+  if (drawerTitleInput) {
+    drawerTitleInput.addEventListener("input", autoResizeDrawerTitle);
+  }
 
   drawerDuplicateBtn.addEventListener("click", () => {
     if (!state.activeDrawerTodoId) return;
@@ -319,25 +375,40 @@ function setupDrawerListeners() {
     }
   });
 
+  const commitDrawerTags = async () => {
+    const raw = drawerTagsInput.value.trim();
+    if (!raw || !state.activeDrawerTodoId) return;
+
+    const todoId = state.activeDrawerTodoId;
+    const todo = state.todos.find((t) => t.id === todoId);
+    if (!todo) return;
+
+    const parts = raw.split(",").map(normalizeTag).filter(Boolean);
+    const nextTags = [...(todo.tags || [])];
+    let added = false;
+    parts.forEach((norm) => {
+      if (!nextTags.includes(norm)) {
+        nextTags.push(norm);
+        added = true;
+      }
+    });
+    drawerTagsInput.value = "";
+    if (added) {
+      await WorkspaceRepository.updateTask(todoId, { tags: nextTags });
+      const fresh = state.todos.find((t) => t.id === todoId);
+      if (fresh && state.activeDrawerTodoId === todoId) renderDrawerTags(fresh);
+    }
+  };
+
   drawerTagsInput.addEventListener("keydown", async (e) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
-      const raw = drawerTagsInput.value.trim();
-      if (!raw || !state.activeDrawerTodoId) return;
-
-      const todoId = state.activeDrawerTodoId;
-      const todo = state.todos.find((t) => t.id === todoId);
-      if (!todo) return;
-
-      const norm = normalizeTag(raw);
-      if (norm && !(todo.tags || []).includes(norm)) {
-        const nextTags = [...(todo.tags || []), norm];
-        todo.tags = nextTags;
-        await WorkspaceRepository.updateTask(todoId, { tags: nextTags });
-        renderDrawerTags(todo);
-      }
-      drawerTagsInput.value = "";
+      await commitDrawerTags();
     }
+  });
+
+  drawerTagsInput.addEventListener("blur", () => {
+    commitDrawerTags();
   });
 
   drawerAddSubtaskForm.addEventListener("submit", async (e) => {
@@ -401,6 +472,7 @@ function openProjectModal(editProjectId = null) {
 }
 
 function closeProjectModal() {
+  if (!projectModalOverlay || !projectModalOverlay.classList.contains("active")) return;
   projectModalOverlay.classList.remove("active");
   projectModalOverlay.setAttribute("aria-hidden", "true");
   projectModalForm.reset();
@@ -428,19 +500,29 @@ function setupProjectModalListeners() {
     const name = projectNameInput.value.trim();
     if (!name) return;
 
+    const saveBtn = document.getElementById("saveProjectModalBtn");
+    if (saveBtn?.disabled) return;
+
     const selectedSwatch = projectColorPalette.querySelector(".color-swatch-btn.selected");
     const color = selectedSwatch ? selectedSwatch.dataset.color : PROJECT_COLORS[0];
     const editId = projectModalEditId.value;
 
-    if (editId) {
-      await WorkspaceRepository.updateProject(editId, { name, color });
-      showToast(`Project "${name}" updated`, 2200);
-    } else {
-      await WorkspaceRepository.createProject({ name, color });
-      showToast(`Project "${name}" created`, 2200);
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      if (editId) {
+        await WorkspaceRepository.updateProject(editId, { name, color });
+        showToast(`Project "${name}" updated`, 2200, null, "check");
+      } else {
+        await WorkspaceRepository.createProject({ name, color });
+        showToast(`Project "${name}" created`, 2200, null, "check");
+      }
+      closeProjectModal();
+    } catch (err) {
+      console.error("[ProjectModal] Save failed:", err);
+      showToast(err.message || "Couldn't save project. Please try again.", 3500);
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
     }
-
-    closeProjectModal();
   });
 
   deleteProjectBtn.addEventListener("click", async () => {
@@ -452,20 +534,32 @@ function setupProjectModalListeners() {
 
     const assignedCount = state.todos.filter((t) => t.projectId === editId).length;
     const confirmMsg = assignedCount > 0
-      ? `Delete project "${proj.name}"? Its ${assignedCount} task${assignedCount === 1 ? "" : "s"} will move to Inbox.`
-      : `Delete project "${proj.name}"?`;
+      ? `Its ${assignedCount} task${assignedCount === 1 ? "" : "s"} will move safely to your Inbox.`
+      : "This project has no tasks and will be removed.";
 
-    if (window.confirm(confirmMsg)) {
-      await WorkspaceRepository.deleteProject(editId);
-      closeProjectModal();
-      if (state.currentView === `project:${editId}`) {
-        setView("inbox");
-      }
-      showToast(`Project "${proj.name}" deleted.`, 2800, () => {
-        if (!WorkspaceRepository.isCloud()) {
-          state.undoManager.undo();
+    const confirmed = await openConfirmModal({
+      title: `Delete “${proj.name}”?`,
+      message: confirmMsg,
+      confirmLabel: "Delete project",
+      danger: true
+    });
+
+    if (confirmed) {
+      try {
+        await WorkspaceRepository.deleteProject(editId);
+        closeProjectModal();
+        if (state.currentView === `project:${editId}`) {
+          setView("inbox");
         }
-      });
+        showToast(
+          `Project "${proj.name}" deleted.`,
+          3500,
+          WorkspaceRepository.isCloud() ? null : () => state.undoManager.undo()
+        );
+      } catch (err) {
+        console.error("[ProjectModal] Delete failed:", err);
+        showToast(err.message || "Couldn't delete project. Please try again.", 3500);
+      }
     }
   });
 }
@@ -484,7 +578,8 @@ function openContextMenu(e, todoId) {
   ctxProjectSubmenu.innerHTML = "";
 
   const inboxBtn = document.createElement("button");
-  inboxBtn.className = "context-menu-item";
+  inboxBtn.type = "button";
+  inboxBtn.className = `context-menu-item${!todo.projectId ? " active" : ""}`;
   inboxBtn.innerHTML = `<span>Inbox</span>`;
   inboxBtn.addEventListener("click", async () => {
     await moveTodoToProject(todoId, null);
@@ -494,6 +589,7 @@ function openContextMenu(e, todoId) {
 
   state.projects.forEach((proj) => {
     const projBtn = document.createElement("button");
+    projBtn.type = "button";
     projBtn.className = `context-menu-item${todo.projectId === proj.id ? " active" : ""}`;
     projBtn.innerHTML = `
       <span class="project-dot" style="background:${escapeHtml(proj.color)}"></span>
@@ -507,8 +603,11 @@ function openContextMenu(e, todoId) {
   });
 
   const triggerRect = e.currentTarget.getBoundingClientRect();
-  const menuWidth = 190;
-  const menuHeight = 220;
+  taskContextMenu.classList.add("open");
+  taskContextMenu.setAttribute("aria-hidden", "false");
+
+  const menuWidth = taskContextMenu.offsetWidth || 200;
+  const menuHeight = taskContextMenu.offsetHeight || 240;
 
   let left = triggerRect.right - menuWidth;
   if (left < 10) left = 10;
@@ -516,16 +615,15 @@ function openContextMenu(e, todoId) {
 
   let top = triggerRect.bottom + 6;
   if (top + menuHeight > window.innerHeight - 10) {
-    top = triggerRect.top - menuHeight - 6;
+    top = Math.max(10, triggerRect.top - menuHeight - 6);
   }
 
   taskContextMenu.style.left = `${left}px`;
   taskContextMenu.style.top = `${top}px`;
-  taskContextMenu.classList.add("open");
-  taskContextMenu.setAttribute("aria-hidden", "false");
 }
 
 function closeContextMenu() {
+  if (!taskContextMenu || !taskContextMenu.classList.contains("open")) return;
   state.activeContextMenuTodoId = null;
   taskContextMenu.classList.remove("open");
   taskContextMenu.setAttribute("aria-hidden", "true");
