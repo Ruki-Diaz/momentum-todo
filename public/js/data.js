@@ -14,7 +14,7 @@ const STORAGE_SORT_KEY = "momentum-sort";
 const DEFAULT_PROJECTS = [];
 
 const PROJECT_COLORS = [
-  "#f08352", "#4e9d75", "#d7a34b", "#a569bd", "#3498db", "#e74c3c"
+  "#2563EB", "#488563", "#009BB8", "#B38632", "#6E56CF", "#C45B55"
 ];
 
 // ==========================================================================
@@ -57,7 +57,7 @@ function normalizeProject(raw) {
   return {
     id: typeof raw.id === "string" && raw.id ? raw.id : crypto.randomUUID(),
     name: typeof raw.name === "string" ? raw.name.trim() : "Untitled Project",
-    color: typeof raw.color === "string" ? raw.color : "#f08352",
+    color: typeof raw.color === "string" ? raw.color : "#2563EB",
     version: typeof raw.version === "number" && Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1,
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : new Date().toISOString()
   };

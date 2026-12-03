@@ -132,15 +132,14 @@
 }
 
 .auth-btn-primary {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+  background: var(--accent);
   color: var(--accent-ink);
   border: none;
 }
 
 .auth-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent) 100%);
+  background: var(--accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px var(--accent-glow);
 }
 
 .auth-btn-primary:active:not(:disabled) {
@@ -279,7 +278,7 @@
 .cloud-loading-spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid rgba(240, 131, 82, 0.2);
+  border: 3px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 800ms linear infinite;
@@ -335,21 +334,20 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.58rem 1.2rem;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+  background: var(--accent);
   color: var(--accent-ink);
   border: none;
   border-radius: var(--radius-pill);
   font-weight: 600;
   font-size: 0.88rem;
   cursor: pointer;
-  transition: opacity 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  transition: background-color 160ms ease, transform 160ms ease;
   margin-top: 0.5rem;
 }
 
 .cloud-retry-btn:hover {
-  opacity: 0.94;
+  background: var(--accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 5px 16px var(--accent-glow);
 }
 
 .user-status.cloud-offline {
@@ -365,8 +363,8 @@
    17. STAGE 4E: IMPORT WORKSPACE BANNER & MODAL
    -------------------------------------------------------------------------- */
 .import-banner {
-  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--panel-strong) 70%);
-  border: 1px solid var(--border-focus);
+  background: var(--panel);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 1.1rem 1.35rem;
   margin-top: 1.25rem;
@@ -941,17 +939,15 @@
   font-size: 0.84rem;
   font-weight: 600;
   border-radius: var(--radius-pill);
-  background: linear-gradient(135deg, var(--accent-soft), var(--warning-soft));
-  color: var(--accent);
-  border: 1px solid var(--border-focus);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 0;
   cursor: pointer;
-  transition: all 180ms var(--ease-smooth);
+  transition: background-color 180ms var(--ease-smooth), transform 180ms var(--ease-smooth);
 }
 
 .btn-ai-pill:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  box-shadow: 0 4px 16px var(--accent-glow);
+  background: var(--accent-hover);
   transform: translateY(-1px);
 }
 
@@ -1010,7 +1006,7 @@
 .ai-thinking-spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid rgba(240, 131, 82, 0.2);
+  border: 3px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 700ms linear infinite;
@@ -1033,7 +1029,7 @@
 .ai-thinking-spinner-sm {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(240, 131, 82, 0.2);
+  border: 2px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 700ms linear infinite;
@@ -1196,8 +1192,8 @@
 }
 
 .plan-day-focus-banner {
-  background: linear-gradient(135deg, var(--accent-soft), var(--warning-soft));
-  border: 1px solid var(--border-focus);
+  background: var(--panel-secondary);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.85rem 1rem;
   margin-bottom: 1.25rem;

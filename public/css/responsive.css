@@ -216,11 +216,11 @@
     width: 2.85rem;
     height: 2.85rem;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+    background: var(--accent);
     color: var(--accent-ink);
     display: grid;
     place-items: center;
-    box-shadow: 0 6px 18px var(--accent-glow);
+    box-shadow: var(--shadow-sm);
     transition: transform 180ms var(--ease-smooth);
   }
 

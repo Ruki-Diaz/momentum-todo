@@ -532,7 +532,7 @@ const MomentumAI = {
     try {
       showToast("Creating project and tasks…", 2000);
 
-      const color = PROJECT_COLORS[Math.floor(Math.random() * PROJECT_COLORS.length)] || "#f08352";
+      const color = PROJECT_COLORS[Math.floor(Math.random() * PROJECT_COLORS.length)] || "#2563EB";
       const createdProject = await WorkspaceRepository.createProject({
         name: proposal.projectName,
         color

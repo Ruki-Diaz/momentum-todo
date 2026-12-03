@@ -47,7 +47,7 @@
 
 .progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-hover) 100%);
+  background: var(--accent);
   border-radius: var(--radius-pill);
   transition: width 350ms var(--ease-smooth);
 }
@@ -108,7 +108,6 @@
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
-  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .mini-cal-day.active-date:not(.today) {

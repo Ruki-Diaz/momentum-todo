@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-accent="teal">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Momentum — Your workday, organised for you</title>
   <meta name="description" content="Type tasks the way you’d say them and Momentum sorts the date, time and priority. Reminders on your phone and computer, and an AI assistant that plans your day. Free.">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#090b0d">
+  <meta name="theme-color" content="#111113">
   <link rel="canonical" href="https://momentumtodo.vercel.app/">
 
   <!-- Favicon & PWA Icons -->
@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/a11y.css">
   <script>
-    // Initialize theme & accent instantly to avoid Flash of Unstyled Content
+    // Initialize theme instantly to avoid Flash of Unstyled Content
     (function() {
       try {
         const savedTheme = localStorage.getItem("momentum-theme") || "dark";
@@ -56,16 +56,14 @@
           resolved = prefersDark ? "dark" : "light";
         }
         document.documentElement.setAttribute("data-theme", resolved);
-
-        const savedAccent = localStorage.getItem("momentum-accent") || "teal";
-        const validAccents = ["teal", "forest", "cobalt", "copper"];
-        document.documentElement.setAttribute("data-accent", validAccents.includes(savedAccent) ? savedAccent : "teal");
+        try { localStorage.removeItem("momentum-accent"); } catch (_) {}
+        document.documentElement.removeAttribute("data-accent");
 
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", resolved === "light" ? "#e7ebea" : "#090b0d");
+        if (meta) meta.setAttribute("content", resolved === "light" ? "#F7F6F3" : "#111113");
       } catch (e) {
         document.documentElement.setAttribute("data-theme", "dark");
-        document.documentElement.setAttribute("data-accent", "teal");
+        document.documentElement.removeAttribute("data-accent");
       }
     })();
   </script>
@@ -158,11 +156,11 @@
               </div>
               <p class="preview-nav-label">Projects</p>
               <div class="preview-nav-item">
-                <div class="preview-nav-dot" style="background:#f08352"></div>
+                <div class="preview-nav-dot preview-dot-accent"></div>
                 Design Work
               </div>
               <div class="preview-nav-item">
-                <div class="preview-nav-dot" style="background:#4e9d75"></div>
+                <div class="preview-nav-dot preview-dot-success"></div>
                 Personal
               </div>
             </div>
@@ -267,7 +265,7 @@
             <div class="vis-task-row">
               <div class="vis-task-circle"></div>
               <div class="vis-task-bar" style="max-width:100px"></div>
-              <div class="vis-task-tag" style="background:rgba(78,157,117,0.15)"></div>
+              <div class="vis-task-tag vis-task-tag-success"></div>
             </div>
             <div class="vis-task-row" style="opacity:0.5">
               <div class="vis-task-circle done"></div>
@@ -689,15 +687,6 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line></svg>
               <span>Switch light / dark</span>
             </button>
-            <div class="account-accent-row" role="group" aria-label="Accent color">
-              <span class="account-accent-label">Accent</span>
-              <div class="account-accent-swatches">
-                <button class="accent-swatch-btn active" type="button" data-accent-pick="teal" aria-label="Teal accent" aria-pressed="true" title="Sea Glass Teal"></button>
-                <button class="accent-swatch-btn" type="button" data-accent-pick="forest" aria-label="Forest accent" aria-pressed="false" title="Forest Emerald"></button>
-                <button class="accent-swatch-btn" type="button" data-accent-pick="cobalt" aria-label="Cobalt accent" aria-pressed="false" title="Atelier Cobalt"></button>
-                <button class="accent-swatch-btn" type="button" data-accent-pick="copper" aria-label="Copper accent" aria-pressed="false" title="Warm Copper"></button>
-              </div>
-            </div>
             <button class="account-menu-item" id="menuExportDataBtn" type="button" role="menuitem">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
               <span>Download a backup</span>
@@ -1781,7 +1770,7 @@
             <label class="onboarding-choice-card">
               <input type="checkbox" id="onboardProjWork" checked>
               <div class="choice-card-content">
-                <span class="choice-dot" style="background:#f08352"></span>
+                <span class="choice-dot" style="background:#2563EB"></span>
                 <div>
                   <div class="choice-title">Work & Professional</div>
                   <div class="choice-desc">Deadlines, meetings and follow-ups</div>
@@ -1791,7 +1780,7 @@
             <label class="onboarding-choice-card">
               <input type="checkbox" id="onboardProjPersonal" checked>
               <div class="choice-card-content">
-                <span class="choice-dot" style="background:#4e9d75"></span>
+                <span class="choice-dot" style="background:#488563"></span>
                 <div>
                   <div class="choice-title">Personal Life</div>
                   <div class="choice-desc">Errands, bills, health and home</div>
@@ -1801,7 +1790,7 @@
             <label class="onboarding-choice-card">
               <input type="checkbox" id="onboardProjSideProjects">
               <div class="choice-card-content">
-                <span class="choice-dot" style="background:#7c6bf0"></span>
+                <span class="choice-dot" style="background:#009BB8"></span>
                 <div>
                   <div class="choice-title">Creative & Ideas</div>
                   <div class="choice-desc">Ideas, side projects and things to try</div>

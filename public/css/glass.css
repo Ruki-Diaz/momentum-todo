@@ -1,23 +1,20 @@
 /* ==========================================================================
    GLASS LAYER
    Loaded after every component sheet and before motion.css.
-   Floating frosted panels over the ambient backdrop, pill controls, one copper
-   accent. Layout-affecting rules are scoped to ≥768px so the phone layout in
-   responsive.css keeps working untouched.
+   Floating panels over a warm neutral backdrop, flat surface fills, crisp
+   pill controls, one coherent sapphire/cyan accent. Layout-affecting rules
+   are scoped to >=768px so the phone layout in responsive.css keeps working.
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   0. TOKENS LOCAL TO THIS LAYER
-   -------------------------------------------------------------------------- */
 :root,
 [data-theme="dark"] {
-  --glass-row: rgba(255, 255, 255, 0.055);
-  --glass-row-hover: rgba(255, 255, 255, 0.095);
+  --glass-row: #18181B;
+  --glass-row-hover: #202024;
 }
 
 [data-theme="light"] {
-  --glass-row: rgba(255, 255, 255, 0.72);
-  --glass-row-hover: rgba(255, 255, 255, 0.95);
+  --glass-row: #FFFFFF;
+  --glass-row-hover: #F0EEEA;
 }
 
 /* One clean sans across the whole app (the landing page keeps its own type). */
@@ -28,7 +25,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. SHELL: FLOATING SIDEBAR · TOP BAR · MAIN PANEL (≥768px)
+   1. SHELL: FLOATING SIDEBAR · TOP BAR · MAIN PANEL (>=768px)
    -------------------------------------------------------------------------- */
 .app-topbar {
   display: none;
@@ -51,8 +48,6 @@
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-xl);
     background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
     box-shadow: var(--glass-shadow);
   }
 
@@ -71,8 +66,6 @@
     border: 1px solid var(--glass-border);
     border-radius: 22px;
     background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
     box-shadow: var(--glass-shadow);
   }
 
@@ -83,8 +76,6 @@
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-xl);
     background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
     box-shadow: var(--glass-shadow);
     min-height: calc(100dvh - 28px - 14px - 66px);
   }
@@ -103,7 +94,6 @@
   }
 }
 
-/* Cards inside the big glass panels don't re-blur (cheaper, and cleaner). */
 .stat-card,
 .panel {
   backdrop-filter: none;
@@ -135,7 +125,7 @@
 
 .topbar-search:focus-visible {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
@@ -165,7 +155,7 @@
   padding: 0.18rem 0.42rem;
   border-radius: 7px;
   border: 1px solid var(--border);
-  background: var(--panel-subtle);
+  background: var(--panel-secondary);
   color: var(--muted);
 }
 
@@ -191,14 +181,14 @@
   place-items: center;
   border-radius: 50%;
   border: 1px solid var(--border);
-  background: var(--glass-row);
+  background: var(--panel-secondary);
   color: var(--text);
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, transform 200ms var(--ease-smooth);
 }
 
 .topbar-icon-btn:hover {
-  background: var(--glass-row-hover);
+  background: var(--bg-hover);
   border-color: var(--border-hover);
   transform: translateY(-1px);
 }
@@ -255,20 +245,20 @@
 }
 
 .nav-item.active {
-  background: linear-gradient(135deg, var(--accent-soft), transparent 85%), var(--glass-row-hover);
-  border-color: var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  background: var(--accent-soft);
+  border-color: var(--border);
+  box-shadow: none;
 }
 
 .nav-indicator {
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--accent-soft), transparent 85%), var(--glass-row-hover);
-  border-color: var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  background: var(--accent-soft);
+  border-color: var(--border);
+  box-shadow: none;
 }
 
 .nav-count {
-  background: var(--panel-subtle);
+  background: var(--panel-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -276,26 +266,24 @@
   letter-spacing: 0.04em;
 }
 
-/* "Today at a glance" card */
+@media (hover: hover) {
+  .sidebar-project-item:not(:hover):not(:focus-within) .project-edit-btn {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
+/* "Today at a glance" sidebar card — flat warm surface & high-contrast CTA */
 .sidebar-focus {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   padding: 14px 14px 12px;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: var(--swirl-grad);
+  border: 1px solid var(--swirl-border);
+  background: var(--swirl-bg);
   color: var(--swirl-ink);
-}
-
-.sidebar-focus::before {
-  content: "";
-  position: absolute;
-  inset: -40%;
-  z-index: -1;
-  background:
-    repeating-radial-gradient(circle at 82% 88%, transparent 0 13px, var(--swirl-ring) 14px 15px),
-    radial-gradient(60% 50% at 92% 96%, var(--swirl-glow), transparent 70%);
 }
 
 .sidebar-focus-icon {
@@ -304,7 +292,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--swirl-ink);
+  background: var(--swirl-icon-bg);
   color: var(--swirl-icon-ink);
 }
 
@@ -327,7 +315,7 @@
   margin-top: 10px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--swirl-track);
   overflow: hidden;
 }
 
@@ -335,30 +323,31 @@
   height: 100%;
   width: 0;
   border-radius: inherit;
-  background: var(--swirl-ink);
+  background: var(--swirl-fill);
   transition: width 600ms var(--ease-out);
 }
 
 .sidebar-focus-btn {
   margin-top: 12px;
   width: 100%;
-  padding: 0.55rem;
+  padding: 0.58rem;
   border: 0;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--swirl-ink);
+  background: var(--swirl-btn-bg);
+  color: var(--swirl-btn-ink);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 160ms ease;
+  transition: background-color 160ms ease, transform 140ms ease;
 }
 
 .sidebar-focus-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: var(--swirl-btn-hover);
+  transform: translateY(-1px);
 }
 
 .sidebar-focus-btn:focus-visible {
-  outline: 2px solid var(--swirl-ink);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -380,7 +369,7 @@
 .user-account-menu {
   max-height: calc(100dvh - 190px);
   background: var(--glass-bg-strong);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: var(--shadow-floating);
 }
@@ -389,66 +378,12 @@
   border-radius: 12px;
 }
 
-/* Accent preset swatches inside Account Menu */
-.account-accent-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.45rem 0.65rem;
-}
-
-.account-accent-label {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.account-accent-swatches {
-  display: flex;
-  align-items: center;
-  gap: 0.42rem;
-}
-
-.accent-swatch-btn {
-  --swatch: var(--accent);
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  background: var(--swatch);
-  cursor: pointer;
-  transition: transform 150ms ease, box-shadow 150ms ease;
-}
-
-.accent-swatch-btn[data-accent-pick="teal"]   { --swatch: #0f766e; }
-.accent-swatch-btn[data-accent-pick="forest"] { --swatch: #1d7347; }
-.accent-swatch-btn[data-accent-pick="cobalt"] { --swatch: #2457c5; }
-.accent-swatch-btn[data-accent-pick="copper"] { --swatch: #b84f24; }
-
-@media (hover: hover) {
-  .sidebar-project-item:not(:hover):not(:focus-within) .project-edit-btn {
-    width: 0;
-    padding: 0;
-    overflow: hidden;
-  }
-}
-
-.accent-swatch-btn:hover {
-  transform: scale(1.14);
-}
-
-.accent-swatch-btn.active {
-  box-shadow: 0 0 0 2px var(--glass-bg-strong), 0 0 0 3.5px var(--swatch);
-}
-
 .theme-toggle-btn {
-  background: var(--glass-row);
+  background: var(--panel-secondary);
 }
 
 /* --------------------------------------------------------------------------
-   3. HERO + AI ACTIONS
+   3. HERO + AI ACTIONS (flat fills inside app)
    -------------------------------------------------------------------------- */
 .hero-date-eyebrow {
   font-size: 0.74rem;
@@ -466,22 +401,28 @@
 
 .btn-ai-pill {
   padding: 0.52rem 1.08rem;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+  background: var(--accent);
   color: var(--accent-ink);
   border: 0;
-  box-shadow: 0 8px 22px -10px var(--accent-glow);
+  box-shadow: none;
 }
 
 .btn-ai-pill:hover {
-  background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent) 100%);
-  box-shadow: 0 10px 26px -10px var(--accent-glow);
+  background: var(--accent-hover);
+  box-shadow: none;
 }
 
 .btn-ai-ghost-sm {
   padding: 0.5rem 0.95rem;
   font-size: 0.84rem;
-  background: var(--glass-row);
+  background: var(--panel-secondary);
   border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.btn-ai-ghost-sm:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
 }
 
 @media (min-width: 768px) {
@@ -502,23 +443,25 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. STAT CARDS — the "Today" card is the copper hero
+   4. STAT CARDS — flat solid surfaces
    -------------------------------------------------------------------------- */
 .stat-card {
   background: var(--glass-row);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border);
   box-shadow: var(--glass-card-shadow);
   border-radius: var(--radius-lg);
 }
 
 .stat-card::before {
-  display: none;
+  display: block;
+  height: 2px;
+  opacity: 0.9;
 }
 
 .stat-card:hover {
   background: var(--glass-row-hover);
   border-color: var(--border-hover);
-  box-shadow: var(--shadow-hover), inset 0 1px 0 var(--glass-highlight);
+  box-shadow: var(--shadow-hover);
 }
 
 @media (min-width: 768px) {
@@ -552,10 +495,10 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--panel-subtle);
+  background: var(--panel-secondary);
 }
 
-.stat-card-today .stat-card-icon { background: var(--accent-soft); }
+.stat-card-today .stat-card-icon { background: var(--hero-icon-bg); }
 .stat-card-overdue .stat-card-icon { background: var(--danger-soft); }
 .stat-card-completed .stat-card-icon { background: var(--success-soft); }
 .stat-card-streak .stat-card-icon { background: var(--warning-soft); }
@@ -564,37 +507,35 @@
   font-size: 0.86rem;
 }
 
-/* Hero */
+/* Today Stat Card: consistent flat panel with subtle blue accent */
 .stat-card-today {
-  background: var(--hero-grad);
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 20px 44px -22px var(--hero-glow), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  background: var(--hero-bg);
+  border-color: var(--border);
+  box-shadow: var(--glass-card-shadow);
   color: var(--hero-ink);
 }
 
-.stat-card-today::before {
-  display: block;
-  inset: 0;
-  height: auto;
-  opacity: 1;
-  background: radial-gradient(90% 80% at 100% 100%, var(--hero-sheen), transparent 62%);
-  pointer-events: none;
-}
-
 .stat-card-today:hover {
-  background: var(--hero-grad);
-  border-color: rgba(255, 255, 255, 0.34);
+  background: var(--glass-row-hover);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-hover);
 }
 
-.stat-card-today .stat-label,
-.stat-card-today .stat-subtext,
+.stat-card-today .stat-label {
+  color: var(--text-secondary);
+}
+
+.stat-card-today .stat-subtext {
+  color: var(--muted);
+}
+
 .stat-card-today .stat-number {
   color: var(--hero-ink);
 }
 
 .stat-card-today .stat-card-icon {
-  background: rgba(255, 255, 255, 0.2);
-  color: var(--hero-ink);
+  background: var(--hero-icon-bg);
+  color: var(--accent);
 }
 
 /* --------------------------------------------------------------------------
@@ -602,7 +543,7 @@
    -------------------------------------------------------------------------- */
 .panel {
   background: var(--glass-row);
-  border-color: var(--glass-border);
+  border-color: var(--border);
   box-shadow: var(--glass-card-shadow);
   margin-bottom: 0.85rem;
 }
@@ -611,12 +552,12 @@
   margin-top: 0.85rem;
   padding: 0.78rem 0.92rem;
   background: var(--glass-row);
-  border-color: var(--glass-border);
+  border-color: var(--border);
 }
 
 .composer-panel.is-expanded {
   border-color: var(--border-focus);
-  box-shadow: var(--glass-card-shadow), 0 0 0 4px var(--accent-soft);
+  box-shadow: var(--glass-card-shadow);
 }
 
 #todoInput,
@@ -624,13 +565,15 @@
   height: 46px;
   padding: 0 1.2rem;
   border-radius: var(--radius-pill);
-  background: var(--bg-input);
+  background: var(--panel-secondary);
+  border-color: var(--border);
 }
 
 .composer-options-toggle {
   width: 46px;
   height: 46px;
   border-radius: 50%;
+  background: var(--panel-secondary);
 }
 
 .composer-submit-btn {
@@ -639,7 +582,7 @@
 }
 
 .composer-options-row {
-  background: var(--bg-input);
+  background: var(--panel-secondary);
   border-radius: 18px;
 }
 
@@ -653,17 +596,24 @@
 }
 
 .primary-btn {
-  box-shadow: 0 10px 24px -12px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+.primary-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: none;
 }
 
 .ghost-btn,
 .btn-secondary {
-  background: var(--glass-row);
+  background: var(--panel-secondary);
 }
 
 .ghost-btn:hover:not(:disabled),
 .btn-secondary:hover:not(:disabled) {
-  background: var(--glass-row-hover);
+  background: var(--bg-hover);
 }
 
 .icon-btn:hover,
@@ -678,7 +628,7 @@
     padding: 0.52rem 0.65rem;
     border-radius: var(--radius-lg);
     background: var(--glass-row);
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--border);
   }
 }
 
@@ -712,7 +662,7 @@
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-pill);
-  background: var(--bg-input);
+  background: var(--panel-secondary);
   border: 1px solid var(--border-light);
 }
 
@@ -731,19 +681,19 @@
 }
 
 .filter-chip.active {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 6px 16px -8px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: none;
 }
 
 #searchInput {
   height: 40px;
   font-size: 0.86rem;
-  background: var(--bg-input);
+  background: var(--panel-secondary);
 }
 
 .sort-select {
-  background-color: var(--bg-input);
+  background-color: var(--panel-secondary);
   height: 40px;
   padding: 0.4rem 1.95rem 0.4rem 0.85rem;
   font-size: 0.82rem;
@@ -772,7 +722,7 @@
 
 .todo-item {
   background: var(--glass-row);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border);
   border-radius: 18px;
   box-shadow: var(--glass-card-shadow);
 }
@@ -788,12 +738,12 @@
 .todo-item:hover {
   background: var(--glass-row-hover);
   border-color: var(--border-hover);
-  box-shadow: var(--shadow-hover), inset 0 1px 0 var(--glass-highlight);
+  box-shadow: var(--shadow-hover);
 }
 
 .todo-item.completing,
 .todo-item.done {
-  background: var(--panel-subtle);
+  background: var(--panel-secondary);
   box-shadow: none;
 }
 
@@ -806,19 +756,17 @@
   padding: 0.24rem 0.7rem;
 }
 
-/* Empty state: calm card with a hatched ring, no harsh dashed box */
 .empty-state {
-  border: 1px solid var(--glass-border);
-  background:
-    radial-gradient(70% 90% at 50% 0%, var(--accent-soft), transparent 70%),
-    var(--glass-row);
+  border: 1px solid var(--border);
+  background: var(--panel);
   box-shadow: var(--glass-card-shadow);
 }
 
 .empty-state-dot {
-  width: 12px;
-  height: 12px;
-  box-shadow: 0 0 0 6px var(--accent-soft), 0 0 18px var(--accent);
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  box-shadow: none;
 }
 
 .empty-state-title {
@@ -827,10 +775,8 @@
 }
 
 .first-run-card {
-  border: 1px solid var(--border-focus);
-  background:
-    radial-gradient(80% 100% at 0% 0%, var(--accent-soft), transparent 70%),
-    var(--glass-row);
+  border: 1px solid var(--border);
+  background: var(--panel);
   box-shadow: var(--glass-card-shadow);
 }
 
@@ -842,10 +788,8 @@
 .save-nudge,
 .import-banner,
 .gs-card {
-  background:
-    radial-gradient(80% 140% at 0% 0%, var(--accent-soft), transparent 70%),
-    var(--glass-row);
-  border-color: var(--glass-border);
+  background: var(--panel);
+  border-color: var(--border);
   box-shadow: var(--glass-card-shadow);
 }
 
@@ -859,7 +803,7 @@
    -------------------------------------------------------------------------- */
 .rail-card {
   background: var(--glass-row);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border);
   box-shadow: var(--glass-card-shadow);
 }
 
@@ -869,21 +813,19 @@
 
 .progress-bar-wrap {
   height: 8px;
-  background:
-    repeating-linear-gradient(-45deg, var(--hatch) 0 2px, transparent 2px 7px),
-    var(--panel-subtle);
+  background: var(--panel-secondary);
 }
 
 .progress-bar-fill {
-  background: linear-gradient(90deg, var(--accent-deep) 0%, var(--accent) 100%);
+  background: var(--accent);
 }
 
 .rail-task-item {
-  background: var(--panel-subtle);
+  background: var(--panel-secondary);
 }
 
 .rail-task-item:hover {
-  background: var(--glass-row-hover);
+  background: var(--bg-hover);
 }
 
 .calendar-view-panel {
@@ -897,14 +839,14 @@
 }
 
 .cal-day-cell {
-  background: var(--glass-row);
-  border-color: var(--glass-border);
+  background: var(--panel-secondary);
+  border-color: var(--border);
   border-radius: 16px;
 }
 
 .cal-day-cell:hover,
 .cal-day-cell.is-selected {
-  background: var(--glass-row-hover);
+  background: var(--panel);
 }
 
 .cal-day-cell.is-today {
@@ -912,14 +854,14 @@
 }
 
 .cal-task-chip {
-  background: var(--panel-subtle);
-  border-color: var(--border-light);
+  background: var(--panel);
+  border-color: var(--border);
 }
 
 .mobile-date-pill,
 .mobile-agenda-item {
   background: var(--glass-row);
-  border-color: var(--glass-border);
+  border-color: var(--border);
 }
 
 /* --------------------------------------------------------------------------
@@ -931,8 +873,8 @@
 .toast,
 .bottom-sheet-surface {
   background: var(--glass-bg-strong);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-floating), inset 0 1px 0 var(--glass-highlight);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-floating);
 }
 
 .modal-card {
@@ -945,7 +887,7 @@
 }
 
 .modal-input {
-  background: var(--bg-input);
+  background: var(--panel-secondary);
 }
 
 .cmd-palette-modal {
@@ -962,7 +904,7 @@
 
 .task-details-drawer {
   background: var(--glass-bg-strong);
-  border-color: var(--glass-border);
+  border-color: var(--border);
 }
 
 @media (min-width: 768px) {
@@ -971,9 +913,9 @@
     right: 14px;
     bottom: 14px;
     max-width: calc(100vw - 28px);
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--border);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-floating), inset 0 1px 0 var(--glass-highlight);
+    box-shadow: var(--shadow-floating);
     transform: translateX(calc(100% + 28px));
   }
 
@@ -991,20 +933,18 @@
 .drawer-add-subtask-form .subtask-add-btn {
   border-radius: 12px;
   padding: 0.5rem 0.95rem;
-  background: var(--glass-row);
-  border-color: var(--glass-border);
+  background: var(--panel-secondary);
+  border-color: var(--border);
 }
 
 /* --------------------------------------------------------------------------
-   9. PHONE: floating glass top bar + pill tab bar
+   9. PHONE: floating top bar + pill tab bar
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   .app-sidebar {
     background: var(--glass-bg-strong);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
     border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--border);
     border-left: 0;
   }
 
@@ -1013,7 +953,7 @@
     top: calc(8px + env(safe-area-inset-top, 0px));
     margin: calc(8px + env(safe-area-inset-top, 0px)) 10px 0;
     padding: 0.55rem 0.7rem 0.55rem 1.1rem;
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--border);
     border-radius: 22px;
     background: var(--glass-bg);
     box-shadow: var(--glass-shadow);
@@ -1037,12 +977,10 @@
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     padding: 0.35rem;
     gap: 2px;
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--border);
     border-radius: var(--radius-pill);
     background: var(--glass-bg-strong);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    box-shadow: var(--shadow-floating), inset 0 1px 0 var(--glass-highlight);
+    box-shadow: var(--shadow-floating);
   }
 
   .mobile-nav-btn {
@@ -1056,9 +994,9 @@
   }
 
   .mobile-nav-btn.active {
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+    background: var(--accent);
     color: var(--accent-ink);
-    box-shadow: 0 8px 18px -10px var(--accent-glow);
+    box-shadow: none;
   }
 
   .mobile-nav-btn.active svg {
@@ -1092,47 +1030,41 @@
 
   .controls-panel {
     background: var(--glass-bg-strong);
-    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--border);
     border-bottom: 0;
-  }
-
-  .stat-card-today::before {
-    background: radial-gradient(90% 80% at 100% 100%, var(--hero-sheen), transparent 62%);
   }
 }
 
 /* --------------------------------------------------------------------------
-   10. FALLBACKS — no blur support or reduced transparency → solid surfaces
+   10. FALLBACKS — no blur support or reduced transparency -> solid surfaces
    -------------------------------------------------------------------------- */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root,
   [data-theme="dark"] {
-    --glass-bg: #12161a;
-    --glass-bg-strong: #15191d;
+    --glass-bg: #18181B;
+    --glass-bg-strong: #18181B;
   }
 
   [data-theme="light"] {
-    --glass-bg: #eef2f1;
-    --glass-bg-strong: #fcfdfd;
+    --glass-bg: #FFFFFF;
+    --glass-bg-strong: #FFFFFF;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root,
   [data-theme="dark"] {
-    --glass-bg: #12161a;
-    --glass-bg-strong: #15191d;
-    --glass-row: #1b2025;
-    --glass-row-hover: #22292f;
+    --glass-bg: #18181B;
+    --glass-bg-strong: #18181B;
+    --glass-row: #18181B;
+    --glass-row-hover: #202024;
   }
 
   [data-theme="light"] {
-    --glass-bg: #eef2f1;
-    --glass-bg-strong: #fcfdfd;
-    --glass-row: #ffffff;
-    --glass-row-hover: #f5f8f7;
+    --glass-bg: #FFFFFF;
+    --glass-bg-strong: #FFFFFF;
+    --glass-row: #FFFFFF;
+    --glass-row-hover: #F0EEEA;
   }
 
   .app-sidebar,

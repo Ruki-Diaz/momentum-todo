@@ -11,8 +11,6 @@
   width: var(--sidebar-w);
   flex-shrink: 0;
   background: var(--sidebar-bg);
-  backdrop-filter: blur(24px) saturate(130%);
-  -webkit-backdrop-filter: blur(24px) saturate(130%);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -50,7 +48,6 @@
   color: var(--accent);
   font-size: 1.1rem;
   line-height: 1;
-  text-shadow: 0 0 12px var(--accent-glow);
 }
 
 .sidebar-scrollable {
@@ -196,7 +193,6 @@
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: 0 0 6px currentColor;
 }
 
 .tags-cloud {
@@ -261,13 +257,12 @@
   width: 2.1rem;
   height: 2.1rem;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  background: var(--accent);
   color: var(--accent-ink);
   display: grid;
   place-items: center;
   font-size: 0.9rem;
   font-weight: 700;
-  box-shadow: 0 4px 12px var(--accent-glow);
   flex-shrink: 0;
 }
 
@@ -507,10 +502,7 @@
 }
 
 .hero-name-highlight {
-  color: var(--accent-hover);
-  background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--accent);
 }
 
 .hero-copy {
@@ -531,8 +523,6 @@
 
 .stat-card,
 .panel {
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
