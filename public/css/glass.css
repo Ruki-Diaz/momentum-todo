@@ -11,13 +11,13 @@
    -------------------------------------------------------------------------- */
 :root,
 [data-theme="dark"] {
-  --glass-row: rgba(255, 248, 240, 0.055);
-  --glass-row-hover: rgba(255, 248, 240, 0.095);
+  --glass-row: rgba(255, 255, 255, 0.055);
+  --glass-row-hover: rgba(255, 255, 255, 0.095);
 }
 
 [data-theme="light"] {
-  --glass-row: rgba(255, 255, 255, 0.68);
-  --glass-row-hover: rgba(255, 255, 255, 0.92);
+  --glass-row: rgba(255, 255, 255, 0.72);
+  --glass-row-hover: rgba(255, 255, 255, 0.95);
 }
 
 /* One clean sans across the whole app (the landing page keeps its own type). */
@@ -294,8 +294,8 @@
   inset: -40%;
   z-index: -1;
   background:
-    repeating-radial-gradient(circle at 82% 88%, transparent 0 13px, rgba(240, 131, 82, 0.16) 14px 15px),
-    radial-gradient(60% 50% at 92% 96%, rgba(240, 131, 82, 0.5), transparent 70%);
+    repeating-radial-gradient(circle at 82% 88%, transparent 0 13px, var(--swirl-ring) 14px 15px),
+    radial-gradient(60% 50% at 92% 96%, var(--swirl-glow), transparent 70%);
 }
 
 .sidebar-focus-icon {
@@ -305,7 +305,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--swirl-ink);
-  color: #3b1d10;
+  color: var(--swirl-icon-ink);
 }
 
 .sidebar-focus-title {
@@ -319,7 +319,7 @@
 .sidebar-focus-meta {
   margin: 4px 0 0;
   font-size: 0.76rem;
-  color: #e8cfc0;
+  color: var(--swirl-meta);
   font-variant-numeric: tabular-nums;
 }
 
@@ -387,6 +387,60 @@
 
 .account-menu-item {
   border-radius: 12px;
+}
+
+/* Accent preset swatches inside Account Menu */
+.account-accent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+}
+
+.account-accent-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.account-accent-swatches {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.accent-swatch-btn {
+  --swatch: var(--accent);
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--swatch);
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.accent-swatch-btn[data-accent-pick="teal"]   { --swatch: #0f766e; }
+.accent-swatch-btn[data-accent-pick="forest"] { --swatch: #1d7347; }
+.accent-swatch-btn[data-accent-pick="cobalt"] { --swatch: #2457c5; }
+.accent-swatch-btn[data-accent-pick="copper"] { --swatch: #b84f24; }
+
+@media (hover: hover) {
+  .sidebar-project-item:not(:hover):not(:focus-within) .project-edit-btn {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
+.accent-swatch-btn:hover {
+  transform: scale(1.14);
+}
+
+.accent-swatch-btn.active {
+  box-shadow: 0 0 0 2px var(--glass-bg-strong), 0 0 0 3.5px var(--swatch);
 }
 
 .theme-toggle-btn {
@@ -513,8 +567,8 @@
 /* Hero */
 .stat-card-today {
   background: var(--hero-grad);
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 20px 44px -22px rgba(184, 79, 36, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 20px 44px -22px var(--hero-glow), inset 0 1px 0 rgba(255, 255, 255, 0.24);
   color: var(--hero-ink);
 }
 
@@ -523,7 +577,7 @@
   inset: 0;
   height: auto;
   opacity: 1;
-  background: radial-gradient(90% 80% at 100% 100%, rgba(255, 214, 190, 0.3), transparent 62%);
+  background: radial-gradient(90% 80% at 100% 100%, var(--hero-sheen), transparent 62%);
   pointer-events: none;
 }
 
@@ -1045,7 +1099,7 @@
   }
 
   .stat-card-today::before {
-    background: radial-gradient(90% 80% at 100% 100%, rgba(255, 214, 190, 0.3), transparent 62%);
+    background: radial-gradient(90% 80% at 100% 100%, var(--hero-sheen), transparent 62%);
   }
 }
 
@@ -1055,30 +1109,30 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root,
   [data-theme="dark"] {
-    --glass-bg: #171514;
-    --glass-bg-strong: #1c1917;
+    --glass-bg: #12161a;
+    --glass-bg-strong: #15191d;
   }
 
   [data-theme="light"] {
-    --glass-bg: #f4f1ec;
-    --glass-bg-strong: #fffdf9;
+    --glass-bg: #eef2f1;
+    --glass-bg-strong: #fcfdfd;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root,
   [data-theme="dark"] {
-    --glass-bg: #171514;
-    --glass-bg-strong: #1c1917;
-    --glass-row: #201d1a;
-    --glass-row-hover: #27231f;
+    --glass-bg: #12161a;
+    --glass-bg-strong: #15191d;
+    --glass-row: #1b2025;
+    --glass-row-hover: #22292f;
   }
 
   [data-theme="light"] {
-    --glass-bg: #f4f1ec;
-    --glass-bg-strong: #fffdf9;
+    --glass-bg: #eef2f1;
+    --glass-bg-strong: #fcfdfd;
     --glass-row: #ffffff;
-    --glass-row-hover: #fbf8f3;
+    --glass-row-hover: #f5f8f7;
   }
 
   .app-sidebar,

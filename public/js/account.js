@@ -108,6 +108,15 @@ function setupUserProfileMenu() {
     });
   }
 
+  document.querySelectorAll(".accent-swatch-btn[data-accent-pick]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const chosen = btn.dataset.accentPick;
+      applyAccent(chosen, true);
+      showToast(`Accent: ${capitalize(chosen)}`, 1800, null, "check");
+    });
+  });
+
   if (menuExportDataBtn) {
     menuExportDataBtn.addEventListener("click", () => {
       DataStore.exportData();

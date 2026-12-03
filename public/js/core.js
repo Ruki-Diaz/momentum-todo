@@ -534,11 +534,39 @@ function syncThemeChrome(activeTheme) {
   document.documentElement.setAttribute("data-theme", activeTheme);
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor) {
-    metaThemeColor.setAttribute("content", activeTheme === "light" ? "#f5efe6" : "#110f0d");
+    metaThemeColor.setAttribute("content", activeTheme === "light" ? "#e7ebea" : "#090b0d");
   }
   if (typeof ambientCanvas !== "undefined" && ambientCanvas && typeof ambientCanvas.redrawForTheme === "function") {
     ambientCanvas.redrawForTheme();
   }
+}
+
+const ACCENT_PRESETS = ["teal", "forest", "cobalt", "copper"];
+
+function applyAccent(accentName, persist = true) {
+  const next = ACCENT_PRESETS.includes(accentName) ? accentName : "teal";
+  document.documentElement.setAttribute("data-accent", next);
+  if (persist) {
+    try {
+      localStorage.setItem("momentum-accent", next);
+    } catch (_) {}
+  }
+  document.querySelectorAll(".accent-swatch-btn[data-accent-pick]").forEach((btn) => {
+    const on = btn.dataset.accentPick === next;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  if (typeof ambientCanvas !== "undefined" && ambientCanvas && typeof ambientCanvas.redrawForTheme === "function") {
+    ambientCanvas.redrawForTheme();
+  }
+}
+
+function initAccent() {
+  let saved = "teal";
+  try {
+    saved = localStorage.getItem("momentum-accent") || "teal";
+  } catch (_) {}
+  applyAccent(saved, false);
 }
 
 function applyTheme(theme, persist = true) {

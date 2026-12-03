@@ -458,6 +458,10 @@ function renderCommandPaletteResults(query = "") {
     { title: "Review my week", meta: "AI", icon: "sparkles", action: () => MomentumAI.openWeeklyReview() },
     { title: "Plan a project", meta: "AI", icon: "sparkles", action: () => MomentumAI.openProjectPlanner() },
     { title: "Switch light / dark", meta: "Action", icon: "moon", action: () => toggleTheme() },
+    { title: "Accent: Sea Glass Teal", meta: "Theme", color: "#2ec4b6", icon: "sparkles", action: () => { applyAccent("teal", true); showToast("Accent: Teal", 1800, null, "check"); } },
+    { title: "Accent: Forest Emerald", meta: "Theme", color: "#45c786", icon: "sparkles", action: () => { applyAccent("forest", true); showToast("Accent: Forest", 1800, null, "check"); } },
+    { title: "Accent: Atelier Cobalt", meta: "Theme", color: "#689ef8", icon: "sparkles", action: () => { applyAccent("cobalt", true); showToast("Accent: Cobalt", 1800, null, "check"); } },
+    { title: "Accent: Warm Copper", meta: "Theme", color: "#f08352", icon: "sparkles", action: () => { applyAccent("copper", true); showToast("Accent: Copper", 1800, null, "check"); } },
     { title: "Download a backup", meta: "Action", icon: "download", action: () => DataStore.exportData() },
     { title: "Keyboard shortcuts", meta: "Help", icon: "help", action: () => openShortcutsModal() }
   ];

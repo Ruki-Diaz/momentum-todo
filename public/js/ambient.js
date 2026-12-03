@@ -47,6 +47,11 @@ class AmbientCanvas {
       uniform vec2 u_mouse;
       uniform float u_time;
       uniform float u_is_dark;
+      uniform vec3 u_dark_a;
+      uniform vec3 u_dark_b;
+      uniform vec3 u_light_base;
+      uniform vec3 u_light_a;
+      uniform vec3 u_light_b;
       varying vec2 v_uv;
 
       void main() {
@@ -69,28 +74,19 @@ class AmbientCanvas {
         float d3 = length(uv - p3);
         float w3 = smoothstep(0.9, 0.0, d3);
 
-        // Graphite base; the copper glow is kept low so glass panels read clean, not muddy brown
-        vec3 darkBase = vec3(0.043, 0.043, 0.047);
-        vec3 darkOrange = vec3(0.94, 0.51, 0.32);
-        vec3 darkAmber = vec3(0.89, 0.69, 0.32);
-        vec3 darkTeal = vec3(0.30, 0.66, 0.62);
-
+        // Obsidian-graphite base tinted subtly by the active accent preset
+        vec3 darkBase = vec3(0.035, 0.043, 0.051);
         vec3 darkCol = darkBase;
-        darkCol += darkOrange * (w1 * 0.17);
-        darkCol += darkTeal * (w2 * 0.12);
-        darkCol += darkAmber * (w3 * 0.06);
+        darkCol += u_dark_a * (w1 * 0.18);
+        darkCol += u_dark_b * (w2 * 0.14);
+        darkCol += mix(u_dark_a, u_dark_b, 0.5) * (w3 * 0.06);
         darkCol = min(darkCol, vec3(1.0));
 
-        // Light mode: softly tint warm parchment (#f5efe6) instead of additive blending (which clips to white)
-        vec3 lightBase = vec3(0.910, 0.902, 0.882);
-        vec3 lightPeach = vec3(0.930, 0.770, 0.680);
-        vec3 lightSage = vec3(0.760, 0.865, 0.830);
-        vec3 lightHoney = vec3(0.935, 0.850, 0.720);
-
-        vec3 lightCol = lightBase;
-        lightCol = mix(lightCol, lightPeach, w1 * 0.34);
-        lightCol = mix(lightCol, lightSage, w2 * 0.26);
-        lightCol = mix(lightCol, lightHoney, w3 * 0.22);
+        // Light mode: cool stone mist tinted by active accent (never clips to harsh white)
+        vec3 lightCol = u_light_base;
+        lightCol = mix(lightCol, u_light_a, w1 * 0.36);
+        lightCol = mix(lightCol, u_light_b, w2 * 0.28);
+        lightCol = mix(lightCol, mix(u_light_a, u_light_b, 0.5), w3 * 0.18);
 
         vec3 col = mix(lightCol, darkCol, u_is_dark);
 
@@ -118,6 +114,11 @@ class AmbientCanvas {
     this.uMouse = gl.getUniformLocation(program, "u_mouse");
     this.uTime = gl.getUniformLocation(program, "u_time");
     this.uIsDark = gl.getUniformLocation(program, "u_is_dark");
+    this.uDarkA = gl.getUniformLocation(program, "u_dark_a");
+    this.uDarkB = gl.getUniformLocation(program, "u_dark_b");
+    this.uLightBase = gl.getUniformLocation(program, "u_light_base");
+    this.uLightA = gl.getUniformLocation(program, "u_light_a");
+    this.uLightB = gl.getUniformLocation(program, "u_light_b");
 
     this.resize();
     window.addEventListener("resize", () => {
@@ -255,6 +256,44 @@ class AmbientCanvas {
 
     const isDark = document.documentElement.getAttribute("data-theme") === "dark" ? 1.0 : 0.0;
     gl.uniform1f(this.uIsDark, isDark);
+
+    const accent = document.documentElement.getAttribute("data-accent") || "teal";
+    const palettes = {
+      teal: {
+        da: [0.18, 0.76, 0.71],
+        db: [0.34, 0.48, 0.82],
+        lb: [0.905, 0.922, 0.918],
+        la: [0.70, 0.88, 0.85],
+        lc: [0.78, 0.85, 0.92]
+      },
+      forest: {
+        da: [0.27, 0.78, 0.52],
+        db: [0.22, 0.62, 0.66],
+        lb: [0.908, 0.922, 0.910],
+        la: [0.73, 0.88, 0.78],
+        lc: [0.76, 0.87, 0.86]
+      },
+      cobalt: {
+        da: [0.40, 0.62, 0.97],
+        db: [0.24, 0.74, 0.82],
+        lb: [0.906, 0.916, 0.934],
+        la: [0.74, 0.83, 0.96],
+        lc: [0.74, 0.88, 0.92]
+      },
+      copper: {
+        da: [0.94, 0.51, 0.32],
+        db: [0.30, 0.66, 0.62],
+        lb: [0.914, 0.904, 0.886],
+        la: [0.93, 0.77, 0.68],
+        lc: [0.76, 0.86, 0.83]
+      }
+    };
+    const pal = palettes[accent] || palettes.teal;
+    gl.uniform3fv(this.uDarkA, pal.da);
+    gl.uniform3fv(this.uDarkB, pal.db);
+    gl.uniform3fv(this.uLightBase, pal.lb);
+    gl.uniform3fv(this.uLightA, pal.la);
+    gl.uniform3fv(this.uLightB, pal.lc);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }

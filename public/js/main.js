@@ -9,6 +9,7 @@
 let ambientCanvas = null;
 
 applyTheme(state.theme);
+initAccent();
 // Initialize Ambient WebGL Canvas before AuthManager.init() so showLanding/showAppShell can pause/resume it
 ambientCanvas = new AmbientCanvas("ambientCanvas");
 setupComposerInteractions();
