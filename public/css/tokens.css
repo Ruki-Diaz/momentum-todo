@@ -1,6 +1,7 @@
 /* ==========================================================================
-   MOMENTUM V2 — DESIGN SYSTEM & RESPONSIVE LAYOUT
-   Editorial, Calm, Cinematic, Alive, Warm Dark & Light
+   MOMENTUM — DESIGN SYSTEM
+   Frosted-glass surfaces over a living ambient backdrop, one copper accent,
+   calm sans typography. Text/accent pairs are WCAG AA verified (see tests).
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -8,20 +9,30 @@
    -------------------------------------------------------------------------- */
 :root,
 [data-theme="dark"] {
-  /* Warm Espresso Dark Palette (WCAG AA/AAA verified) */
-  --bg: #110f0d;
-  --bg-secondary: #181411;
-  --sidebar-bg: rgba(23, 19, 16, 0.9);
-  --panel: rgba(31, 26, 22, 0.8);
-  --panel-strong: #1e1a16;
-  --panel-secondary: #27211c;
-  --panel-subtle: rgba(44, 37, 31, 0.62);
-  --bg-input: #171411;
-  --bg-hover: rgba(255, 245, 235, 0.08);
-  --border: rgba(255, 244, 232, 0.1);
+  /* Graphite base with a faint warm cast */
+  --bg: #0b0b0c;
+  --bg-secondary: #131211;
+  --sidebar-bg: rgba(18, 17, 16, 0.62);
+  --panel: rgba(255, 248, 240, 0.06);
+  --panel-strong: #1c1917;
+  --panel-secondary: #26221f;
+  --panel-subtle: rgba(255, 248, 240, 0.06);
+  --bg-input: rgba(0, 0, 0, 0.26);
+  --bg-hover: rgba(255, 245, 235, 0.09);
+  --border: rgba(255, 244, 232, 0.11);
   --border-light: rgba(255, 244, 232, 0.06);
-  --border-hover: rgba(255, 244, 232, 0.2);
-  --border-focus: rgba(240, 131, 82, 0.5);
+  --border-hover: rgba(255, 244, 232, 0.22);
+  --border-focus: rgba(240, 131, 82, 0.55);
+
+  /* Glass surfaces */
+  --glass-bg: rgba(22, 20, 19, 0.52);
+  --glass-bg-strong: rgba(26, 24, 22, 0.8);
+  --glass-border: rgba(255, 246, 236, 0.13);
+  --glass-highlight: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 28px 70px -28px rgba(0, 0, 0, 0.7);
+  --glass-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.6);
+  --glass-blur: 26px;
+  --hatch: rgba(255, 244, 232, 0.2);
 
   /* Typography */
   --text: #f6f0e8;
@@ -29,7 +40,7 @@
   --muted: #a3988d; /* 5.6:1+ on every dark surface */
   --subtle: #786d63;
 
-  /* Accents & Signals */
+  /* Accents & signals */
   --accent: #f08352;
   --accent-hover: #f89a6e;
   --accent-deep: #d96634;
@@ -44,12 +55,18 @@
   --danger-ink: #16110d;
   --danger-soft: rgba(238, 122, 100, 0.15);
 
-  /* Glows & Shadows */
+  /* Hero (copper) & swirl (espresso) feature surfaces — white text ≥ 5:1 */
+  --hero-grad: linear-gradient(135deg, #b84f24 0%, #7f2f12 100%);
+  --hero-ink: #fff3ea;
+  --swirl-grad: linear-gradient(150deg, #3b1d10 0%, #1a0f09 100%);
+  --swirl-ink: #f6e9df;
+
+  /* Shadows */
   --shadow: 0 20px 50px rgba(0, 0, 0, 0.48);
   --shadow-floating: 0 24px 64px rgba(0, 0, 0, 0.56);
   --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.28);
-  --shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.34);
-  --overlay-bg: rgba(8, 7, 6, 0.68);
+  --shadow-hover: 0 14px 34px rgba(0, 0, 0, 0.38);
+  --overlay-bg: rgba(8, 7, 6, 0.62);
   --card-glow-today: rgba(240, 131, 82, 0.09);
   --card-glow-overdue: rgba(238, 122, 100, 0.09);
   --card-glow-completed: rgba(93, 192, 141, 0.09);
@@ -57,26 +74,36 @@
 
   /* Scrollbar */
   --scrollbar-thumb: rgba(255, 244, 232, 0.16);
-  --scrollbar-track: rgba(17, 15, 13, 0.5);
+  --scrollbar-track: transparent;
 
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  /* Warm Parchment & Editorial Light Palette (WCAG AA/AAA verified) */
-  --bg: #f5efe6;
-  --bg-secondary: #ebe1d3;
-  --sidebar-bg: rgba(251, 246, 238, 0.94);
-  --panel: rgba(255, 250, 243, 0.92);
-  --panel-strong: #fffaf3;
-  --panel-secondary: #efe5d8;
-  --panel-subtle: rgba(243, 235, 224, 0.78);
-  --bg-input: #ffffff;
-  --bg-hover: rgba(65, 45, 27, 0.07);
-  --border: rgba(65, 45, 27, 0.14);
+  /* Soft stone base; white glass on top */
+  --bg: #e8e6e1;
+  --bg-secondary: #dedbd4;
+  --sidebar-bg: rgba(255, 253, 249, 0.66);
+  --panel: rgba(255, 255, 255, 0.62);
+  --panel-strong: #fffdf9;
+  --panel-secondary: #efebe3;
+  --panel-subtle: rgba(62, 44, 28, 0.055);
+  --bg-input: rgba(255, 255, 255, 0.82);
+  --bg-hover: rgba(62, 44, 28, 0.07);
+  --border: rgba(65, 45, 27, 0.13);
   --border-light: rgba(65, 45, 27, 0.08);
   --border-hover: rgba(65, 45, 27, 0.26);
   --border-focus: rgba(171, 65, 22, 0.42);
+
+  /* Glass surfaces */
+  --glass-bg: rgba(255, 255, 255, 0.5);
+  --glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 28px 60px -30px rgba(52, 34, 18, 0.28), 0 0 0 1px rgba(65, 45, 27, 0.06);
+  --glass-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 12px 28px -18px rgba(52, 34, 18, 0.3), 0 0 0 1px rgba(65, 45, 27, 0.06);
+  --glass-blur: 24px;
+  --hatch: rgba(65, 45, 27, 0.2);
 
   /* Typography */
   --text: #21160d;
@@ -84,7 +111,7 @@
   --muted: #645546; /* 5.7:1+ on every light surface */
   --subtle: #8c7b6a;
 
-  /* Accents & Signals */
+  /* Accents & signals */
   --accent: #ab4116; /* 5.5:1+ on cream & white, 6.1:1 with white ink */
   --accent-hover: #8f340f;
   --accent-deep: #78290a;
@@ -99,12 +126,17 @@
   --danger-ink: #ffffff;
   --danger-soft: rgba(182, 45, 32, 0.11);
 
-  /* Glows & Shadows */
+  --hero-grad: linear-gradient(135deg, #b04418 0%, #7b2c0c 100%);
+  --hero-ink: #fff6ee;
+  --swirl-grad: linear-gradient(150deg, #3b1d10 0%, #1a0f09 100%);
+  --swirl-ink: #f6e9df;
+
+  /* Shadows */
   --shadow: 0 20px 50px rgba(52, 34, 18, 0.12);
-  --shadow-floating: 0 24px 64px rgba(52, 34, 18, 0.16);
+  --shadow-floating: 0 24px 64px rgba(52, 34, 18, 0.18);
   --shadow-sm: 0 4px 16px rgba(52, 34, 18, 0.07);
-  --shadow-hover: 0 12px 28px rgba(52, 34, 18, 0.12);
-  --overlay-bg: rgba(28, 19, 12, 0.45);
+  --shadow-hover: 0 14px 30px rgba(52, 34, 18, 0.14);
+  --overlay-bg: rgba(28, 19, 12, 0.42);
   --card-glow-today: rgba(171, 65, 22, 0.07);
   --card-glow-overdue: rgba(182, 45, 32, 0.07);
   --card-glow-completed: rgba(35, 107, 74, 0.07);
@@ -112,20 +144,22 @@
 
   /* Scrollbar */
   --scrollbar-thumb: rgba(65, 45, 27, 0.22);
-  --scrollbar-track: rgba(245, 239, 230, 0.7);
+  --scrollbar-track: transparent;
 
   color-scheme: light;
 }
 
 :root {
-  --sidebar-w: 255px;
-  --radius-xl: 24px;
-  --radius-lg: 18px;
+  --sidebar-w: 256px;
+  --radius-xl: 26px;
+  --radius-lg: 20px;
   --radius-md: 14px;
   --radius-sm: 10px;
   --radius-pill: 999px;
   --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --font-sans: "Avenir Next", "Trebuchet MS", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* App typography: one clean sans (system UI faces, no network fonts) */
+  --font-display: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
   --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Motion tokens — one rhythm for the whole app */

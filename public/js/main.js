@@ -33,6 +33,19 @@ Reminders.setupListeners();
 FilterSheet.setupListeners();
 InstallHelper.setupListeners();
 SaveNudge.setupListeners();
+
+// Desktop top bar + sidebar focus card
+document.getElementById("topbarSearchBtn")?.addEventListener("click", openCommandPalette);
+document.getElementById("topbarThemeBtn")?.addEventListener("click", toggleTheme);
+document.getElementById("topbarAddBtn")?.addEventListener("click", () => {
+  expandComposer();
+  document.getElementById("composerPanel")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  todoInput.focus({ preventScroll: true });
+});
+document.getElementById("sidebarFocusBtn")?.addEventListener("click", () => {
+  document.getElementById("heroPlanDayBtn")?.click();
+});
+
 AuthManager.init();
 
 // PWA Service Worker Registration

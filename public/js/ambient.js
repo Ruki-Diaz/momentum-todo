@@ -69,22 +69,23 @@ class AmbientCanvas {
         float d3 = length(uv - p3);
         float w3 = smoothstep(0.9, 0.0, d3);
 
-        vec3 darkBase = vec3(0.067, 0.059, 0.051);
+        // Graphite base; the copper glow is kept low so glass panels read clean, not muddy brown
+        vec3 darkBase = vec3(0.043, 0.043, 0.047);
         vec3 darkOrange = vec3(0.94, 0.51, 0.32);
         vec3 darkAmber = vec3(0.89, 0.69, 0.32);
-        vec3 darkGreen = vec3(0.36, 0.75, 0.55);
+        vec3 darkTeal = vec3(0.30, 0.66, 0.62);
 
         vec3 darkCol = darkBase;
-        darkCol += darkOrange * (w1 * 0.24);
-        darkCol += darkGreen * (w2 * 0.14);
-        darkCol += darkAmber * (w3 * 0.12);
+        darkCol += darkOrange * (w1 * 0.17);
+        darkCol += darkTeal * (w2 * 0.12);
+        darkCol += darkAmber * (w3 * 0.06);
         darkCol = min(darkCol, vec3(1.0));
 
         // Light mode: softly tint warm parchment (#f5efe6) instead of additive blending (which clips to white)
-        vec3 lightBase = vec3(0.961, 0.937, 0.902);
-        vec3 lightPeach = vec3(0.935, 0.790, 0.700);
-        vec3 lightSage = vec3(0.805, 0.885, 0.835);
-        vec3 lightHoney = vec3(0.945, 0.870, 0.745);
+        vec3 lightBase = vec3(0.910, 0.902, 0.882);
+        vec3 lightPeach = vec3(0.930, 0.770, 0.680);
+        vec3 lightSage = vec3(0.760, 0.865, 0.830);
+        vec3 lightHoney = vec3(0.935, 0.850, 0.720);
 
         vec3 lightCol = lightBase;
         lightCol = mix(lightCol, lightPeach, w1 * 0.34);

@@ -8,7 +8,7 @@
  * 3. Non-GET requests (POST, PUT, PATCH, DELETE) bypass Cache Storage unconditionally.
  */
 
-const CACHE_NAME = "momentum-static-v9";
+const CACHE_NAME = "momentum-static-v10";
 
 const STATIC_SHELL_ASSETS = [
   "/",
@@ -24,6 +24,7 @@ const STATIC_SHELL_ASSETS = [
   "/css/calendar.css",
   "/css/palette.css",
   "/css/auth-account.css",
+  "/css/glass.css",
   "/css/motion.css",
   "/css/a11y.css",
   "/landing.css",

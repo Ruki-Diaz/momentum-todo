@@ -411,6 +411,11 @@ let state = {
 function showToast(message, duration = 3000, actionCallback = null, icon = null, actionLabel = "Undo") {
   if (!toastContainer) return;
 
+  // Keep notification stack uncluttered (max 2 visible at a time)
+  while (toastContainer.children.length >= 2) {
+    toastContainer.firstElementChild.remove();
+  }
+
   const toast = document.createElement("div");
   toast.className = "toast";
 

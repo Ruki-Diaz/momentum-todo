@@ -75,7 +75,8 @@
 }
 
 .mini-cal-day {
-  padding: 0.35rem 0;
+  padding: 0.28rem 0 0.48rem;
+  line-height: 1.1;
   border-radius: 8px;
   color: var(--text-secondary);
   cursor: pointer;
@@ -218,7 +219,7 @@
 }
 
 /* The rail version takes over from 1350px, where the rail is shown. */
-@media (min-width: 1350px) {
+@media (min-width: 1440px) {
   .gs-slot-list {
     display: none;
   }

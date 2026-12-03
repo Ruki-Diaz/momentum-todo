@@ -2,7 +2,7 @@
    15. RESPONSIVE BREAKPOINTS
    -------------------------------------------------------------------------- */
 /* Laptop / Narrow Desktop (< 1350px) */
-@media (max-width: 1349px) {
+@media (max-width: 1439px) {
   .workspace-grid {
     display: block;
   }

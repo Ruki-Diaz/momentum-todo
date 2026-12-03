@@ -466,6 +466,9 @@ function render() {
   // Render Secondary Desktop Rail (Contextual)
   renderSecondaryRail();
 
+  // Sidebar "today at a glance" card + top bar date
+  renderSidebarFocus(todayTasks, overdueTasks, completedTodos);
+
   // Update Active Navigation State
   updateNavActiveStates();
 
@@ -1002,6 +1005,34 @@ function buildBadge(kind, text, extraClass = "") {
   badge.dataset.kind = kind;
   badge.textContent = text;
   return badge;
+}
+
+// ==========================================================================
+// 20B. SIDEBAR FOCUS CARD + TOP BAR DATE
+// ==========================================================================
+function renderSidebarFocus(todayTasks, overdueTasks, completedTodos) {
+  const dateEl = document.getElementById("topbarDate");
+  if (dateEl) {
+    dateEl.textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" }).format(new Date());
+  }
+
+  const titleEl = document.getElementById("sidebarFocusTitle");
+  const metaEl = document.getElementById("sidebarFocusMeta");
+  const fillEl = document.getElementById("sidebarFocusFill");
+  if (!titleEl || !metaEl || !fillEl) return;
+
+  const todayStr = getLocalDateString();
+  const doneToday = completedTodos.filter(
+    (t) => t.completedAt && getLocalDateString(new Date(t.completedAt)) === todayStr
+  ).length;
+  const open = todayTasks.length + overdueTasks.length;
+  const total = open + doneToday;
+  const pct = total > 0 ? Math.round((doneToday / total) * 100) : 0;
+
+  titleEl.textContent =
+    open > 0 ? `${open} left for today` : doneToday > 0 ? "All done. Nice work." : "All clear today";
+  metaEl.textContent = `${open} open \u00b7 ${doneToday} done today`;
+  fillEl.style.width = `${pct}%`;
 }
 
 // ==========================================================================
