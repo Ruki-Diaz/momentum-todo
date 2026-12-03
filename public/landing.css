@@ -459,7 +459,7 @@
 
 .preview-chrome-title {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--text-secondary);
   margin-left: auto;
   margin-right: auto;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -1004,7 +1004,7 @@
 }
 
 .vis-streak-floating .vis-streak-number {
-  color: #00D3FB;
+  color: #82B7EC;
 }
 
 .vis-streak-floating .vis-streak-label {
@@ -1017,8 +1017,8 @@
 }
 
 .vis-streak-floating .vis-day-dot.filled {
-  background: rgba(0, 211, 251, 0.2);
-  border-color: #00D3FB;
+  background: rgba(130, 183, 236, 0.22);
+  border-color: #82B7EC;
 }
 
 @media (max-width: 768px) {

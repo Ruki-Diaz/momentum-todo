@@ -8,13 +8,13 @@
 
 :root,
 [data-theme="dark"] {
-  --glass-row: #18181B;
-  --glass-row-hover: #202024;
+  --glass-row: rgba(30, 30, 37, 0.62);
+  --glass-row-hover: rgba(40, 40, 49, 0.78);
 }
 
 [data-theme="light"] {
-  --glass-row: #FFFFFF;
-  --glass-row-hover: #F0EEEA;
+  --glass-row: rgba(255, 255, 255, 0.68);
+  --glass-row-hover: rgba(255, 255, 255, 0.88);
 }
 
 /* One clean sans across the whole app (the landing page keeps its own type). */
@@ -48,6 +48,8 @@
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-xl);
     background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
     box-shadow: var(--glass-shadow);
   }
 
@@ -66,6 +68,8 @@
     border: 1px solid var(--glass-border);
     border-radius: 22px;
     background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
     box-shadow: var(--glass-shadow);
   }
 
@@ -94,8 +98,25 @@
   }
 }
 
+/* Frosted glass depth on dashboard cards (sidebar focus avoids nesting blur inside .app-sidebar) */
 .stat-card,
-.panel {
+.panel,
+.rail-card,
+.first-run-card,
+.empty-state,
+.save-nudge,
+.import-banner,
+.gs-card {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+
+/* Children inside blurred .app-sidebar and dense list/calendar items use crisp translucent glass without nested blur */
+.sidebar-focus,
+.todo-item,
+.cal-day-cell {
+  background-image: var(--glass-sheen);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -274,7 +295,7 @@
   }
 }
 
-/* "Today at a glance" sidebar card — flat warm surface & high-contrast CTA */
+/* "Today at a glance" sidebar card — frosted glass surface & high-contrast CTA */
 .sidebar-focus {
   position: relative;
   isolation: isolate;
@@ -283,6 +304,7 @@
   border-radius: 20px;
   border: 1px solid var(--swirl-border);
   background: var(--swirl-bg);
+  box-shadow: var(--glass-card-shadow);
   color: var(--swirl-ink);
 }
 
@@ -443,11 +465,11 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. STAT CARDS — flat solid surfaces
+   4. STAT CARDS — frosted glass surfaces
    -------------------------------------------------------------------------- */
 .stat-card {
   background: var(--glass-row);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   box-shadow: var(--glass-card-shadow);
   border-radius: var(--radius-lg);
 }
@@ -498,10 +520,21 @@
   background: var(--panel-secondary);
 }
 
-.stat-card-today .stat-card-icon { background: var(--hero-icon-bg); }
-.stat-card-overdue .stat-card-icon { background: var(--danger-soft); }
-.stat-card-completed .stat-card-icon { background: var(--success-soft); }
-.stat-card-streak .stat-card-icon { background: var(--warning-soft); }
+.stat-card-today .stat-card-icon {
+  background: var(--hero-icon-bg);
+}
+
+.stat-card-overdue .stat-card-icon {
+  background: var(--danger-soft);
+}
+
+.stat-card-completed .stat-card-icon {
+  background: var(--success-soft);
+}
+
+.stat-card-streak .stat-card-icon {
+  background: var(--warning-soft);
+}
 
 .stat-subtext {
   font-size: 0.86rem;
@@ -509,8 +542,9 @@
 
 /* Today Stat Card: consistent flat panel with subtle blue accent */
 .stat-card-today {
-  background: var(--hero-bg);
-  border-color: var(--border);
+  background-color: var(--hero-bg);
+  background-image: var(--glass-sheen);
+  border-color: var(--glass-border);
   box-shadow: var(--glass-card-shadow);
   color: var(--hero-ink);
 }
@@ -543,7 +577,7 @@
    -------------------------------------------------------------------------- */
 .panel {
   background: var(--glass-row);
-  border-color: var(--border);
+  border-color: var(--glass-border);
   box-shadow: var(--glass-card-shadow);
   margin-bottom: 0.85rem;
 }
@@ -552,7 +586,7 @@
   margin-top: 0.85rem;
   padding: 0.78rem 0.92rem;
   background: var(--glass-row);
-  border-color: var(--border);
+  border-color: var(--glass-border);
 }
 
 .composer-panel.is-expanded {
@@ -722,7 +756,7 @@
 
 .todo-item {
   background: var(--glass-row);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   border-radius: 18px;
   box-shadow: var(--glass-card-shadow);
 }
@@ -775,8 +809,8 @@
 }
 
 .first-run-card {
-  border: 1px solid var(--border);
-  background: var(--panel);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-row);
   box-shadow: var(--glass-card-shadow);
 }
 
@@ -788,8 +822,8 @@
 .save-nudge,
 .import-banner,
 .gs-card {
-  background: var(--panel);
-  border-color: var(--border);
+  background: var(--glass-row);
+  border-color: var(--glass-border);
   box-shadow: var(--glass-card-shadow);
 }
 
@@ -803,7 +837,7 @@
    -------------------------------------------------------------------------- */
 .rail-card {
   background: var(--glass-row);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   box-shadow: var(--glass-card-shadow);
 }
 
@@ -867,13 +901,23 @@
 /* --------------------------------------------------------------------------
    8. OVERLAYS: modals · drawer · palette · menus · toasts
    -------------------------------------------------------------------------- */
-.modal-card,
+/* Modals sit inside .modal-overlay (which already applies backdrop blur); avoid nested blur */
+.modal-card {
+  background: var(--glass-bg-strong);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-floating), inset 0 1px 0 var(--glass-highlight);
+}
+
 .cmd-palette-modal,
 .context-menu,
 .toast,
 .bottom-sheet-surface {
   background: var(--glass-bg-strong);
-  border: 1px solid var(--border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-floating);
 }
 
@@ -1039,6 +1083,7 @@
    10. FALLBACKS — no blur support or reduced transparency -> solid surfaces
    -------------------------------------------------------------------------- */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+
   :root,
   [data-theme="dark"] {
     --glass-bg: #18181B;
@@ -1052,6 +1097,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
+
   :root,
   [data-theme="dark"] {
     --glass-bg: #18181B;
