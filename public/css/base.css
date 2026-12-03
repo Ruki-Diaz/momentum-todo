@@ -44,14 +44,29 @@ body {
   opacity: 0.85;
 }
 
-/* Ambient Glow Orbs (disabled — flat neutral backdrop inside app) */
+/* Subtle Ambient Wash behind frosted glass surfaces (pure gradient, zero expensive CSS blur) */
 .ambient {
-  display: none;
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
-.ambient-one,
+.ambient-one {
+  width: min(64vw, 820px);
+  height: min(64vw, 820px);
+  top: -18%;
+  left: -10%;
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 68%);
+  opacity: 0.85;
+}
+
 .ambient-two {
-  display: none;
+  width: min(58vw, 740px);
+  height: min(58vw, 740px);
+  bottom: -20%;
+  right: -10%;
+  background: radial-gradient(circle, var(--success-soft) 0%, transparent 68%);
+  opacity: 0.78;
 }
 
 /* Custom Scrollbar */

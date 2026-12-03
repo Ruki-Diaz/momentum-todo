@@ -207,6 +207,25 @@
   gap: 0.65rem;
 }
 
+.auth-btn-google-primary {
+  gap: 0.65rem;
+}
+
+.auth-google-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.auth-captcha-slot:not(:empty) {
+  margin-bottom: 0.9rem;
+}
+
 .auth-step2-actions {
   display: flex;
   align-items: center;

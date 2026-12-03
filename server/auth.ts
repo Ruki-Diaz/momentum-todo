@@ -21,7 +21,7 @@ export const clerkClient = createClerkClient({
 
 const isProduction = process.env.NODE_ENV === "production";
 
-// Configured authorized parties: environment-driven in production, localhost in development
+// Configured authorized parties: environment-driven in production + Vercel deployment hosts, localhost in development
 const devAuthorizedParties = [
   "http://localhost:8088",
   "http://127.0.0.1:8088",
@@ -31,13 +31,109 @@ const devAuthorizedParties = [
   "http://127.0.0.1:5173"
 ];
 
+export function normalizeOrigin(rawValue: string | undefined | null): string | null {
+  if (!rawValue || typeof rawValue !== "string") return null;
+  const trimmed = rawValue.trim().replace(/\/+$/, "");
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function getHeaderHost(req?: VercelRequest | Request): string | null {
+  if (!req) return null;
+  let rawHost: string | undefined;
+  if (req instanceof Request) {
+    rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host") || undefined;
+    if (!rawHost && req.url) {
+      try {
+        rawHost = new URL(req.url).host;
+      } catch (_) {}
+    }
+  } else {
+    const xfHost = req.headers["x-forwarded-host"];
+    const hHost = req.headers.host;
+    rawHost = Array.isArray(xfHost) ? xfHost[0] : (xfHost || (Array.isArray(hHost) ? hHost[0] : hHost));
+  }
+  if (!rawHost) return null;
+  const first = rawHost.split(",")[0].trim().toLowerCase();
+  return /^[a-z0-9.-]+(?::\d+)?$/.test(first) ? first : null;
+}
+
+function extractVercelProjectAndTeam(sub: string): { projectPrefix: string; teamSuffix: string } {
+  const parts = sub.split("-").filter(Boolean);
+  const projectPrefix = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : (parts[0] || "");
+  const projIdx = sub.lastIndexOf("-projects");
+  let teamSuffix = "";
+  if (projIdx > 0) {
+    // Capture "-<team>-projects" or at least last two segments ending in "-projects"
+    const before = sub.slice(0, projIdx);
+    const dashBefore = before.lastIndexOf("-");
+    teamSuffix = dashBefore > 0 ? sub.slice(dashBefore) : sub.slice(projIdx);
+  }
+  return { projectPrefix, teamSuffix };
+}
+
+function isSameVercelPreviewScope(requestHost: string, knownVercelHosts: string[]): boolean {
+  if (!requestHost.endsWith(".vercel.app")) return false;
+  const reqSub = requestHost.slice(0, -".vercel.app".length);
+  const reqScope = extractVercelProjectAndTeam(reqSub);
+
+  for (const known of knownVercelHosts) {
+    const clean = known.replace(/^https?:\/\//i, "").split(":")[0].toLowerCase();
+    if (!clean.endsWith(".vercel.app")) continue;
+    if (requestHost === clean) return true;
+    const knownSub = clean.slice(0, -".vercel.app".length);
+    const knownScope = extractVercelProjectAndTeam(knownSub);
+
+    // Require BOTH matching multi-part project prefix AND team scope when team suffix is present,
+    // or matching full project prefix against production/vercel deployment subdomain.
+    const prefixMatches =
+      Boolean(knownScope.projectPrefix) &&
+      reqScope.projectPrefix === knownScope.projectPrefix &&
+      (reqSub === knownSub || reqSub.startsWith(`${knownScope.projectPrefix}-`));
+    const teamMatches =
+      !knownScope.teamSuffix ||
+      !reqScope.teamSuffix ||
+      reqScope.teamSuffix === knownScope.teamSuffix;
+
+    if (prefixMatches && teamMatches) {
+      return true;
+    }
+  }
+  return false;
+}
+
 const customAuthorizedParties = process.env.AUTHORIZED_PARTIES
-  ? process.env.AUTHORIZED_PARTIES.split(",").map((s) => s.trim()).filter(Boolean)
+  ? process.env.AUTHORIZED_PARTIES.split(",").map((s) => normalizeOrigin(s)).filter((v): v is string => Boolean(v))
   : [];
 
-export const authorizedParties = isProduction
-  ? customAuthorizedParties
-  : Array.from(new Set([...devAuthorizedParties, ...customAuthorizedParties]));
+const vercelSystemParties = [
+  normalizeOrigin(process.env.VERCEL_URL),
+  normalizeOrigin(process.env.VERCEL_BRANCH_URL),
+  normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)
+].filter((v): v is string => Boolean(v));
+
+export function resolveAuthorizedParties(req?: VercelRequest | Request): string[] {
+  const parties = new Set<string>([
+    ...customAuthorizedParties,
+    ...vercelSystemParties,
+    ...(isProduction ? [] : devAuthorizedParties)
+  ]);
+
+  const requestHost = getHeaderHost(req);
+  if (requestHost) {
+    const isLocal = requestHost.startsWith("localhost:") || requestHost.startsWith("127.0.0.1:");
+    if (!isProduction && isLocal) {
+      parties.add(`http://${requestHost}`);
+    } else if (process.env.VERCEL_ENV === "preview" && isSameVercelPreviewScope(requestHost, [...vercelSystemParties, ...customAuthorizedParties])) {
+      parties.add(`https://${requestHost}`);
+    }
+  }
+
+  return Array.from(parties);
+}
+
+export const authorizedParties = resolveAuthorizedParties();
 
 /**
  * Converts incoming Node/Vercel request to standard Web Request for Clerk SDK
@@ -72,10 +168,11 @@ export function convertToWebRequest(req: VercelRequest | Request): Request {
  */
 export async function authenticateClerkRequest(req: VercelRequest | Request) {
   const webReq = convertToWebRequest(req);
+  const parties = resolveAuthorizedParties(req);
   return await clerkClient.authenticateRequest(webReq, {
     publishableKey,
     secretKey,
-    authorizedParties
+    ...(parties.length > 0 ? { authorizedParties: parties } : {})
   });
 }
 

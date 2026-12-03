@@ -46,10 +46,17 @@ class AmbientCanvas {
       uniform float u_is_dark;
       uniform vec3 u_dark_base;
       uniform vec3 u_light_base;
+      varying vec2 v_uv;
 
       void main() {
-        vec3 col = mix(u_light_base, u_dark_base, u_is_dark);
-        gl_FragColor = vec4(col, 1.0);
+        vec3 base = mix(u_light_base, u_dark_base, u_is_dark);
+        // Subtle radial ambient depth for frosted glass cards (rendered once, zero churn)
+        float glowTop = smoothstep(0.95, 0.0, length(v_uv - vec2(0.18, 0.85)));
+        float glowBot = smoothstep(0.90, 0.0, length(v_uv - vec2(0.84, 0.16)));
+        vec3 darkTint = base + vec3(0.032, 0.052, 0.082) * glowTop + vec3(0.022, 0.040, 0.036) * glowBot;
+        vec3 lightTint = mix(base, vec3(0.92, 0.94, 0.98), glowTop * 0.45);
+        lightTint = mix(lightTint, vec3(0.93, 0.96, 0.94), glowBot * 0.30);
+        gl_FragColor = vec4(mix(lightTint, darkTint, u_is_dark), 1.0);
       }
     `;
 

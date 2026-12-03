@@ -160,17 +160,22 @@ const AuthManager = {
   clerk: null,
   publishableKey: null,
   isInitialized: false,
+  _syncPromise: null,
+  _syncedSessionId: null,
+  _syncedUserId: null,
+  _verifyingCode: false,
+  _handlingExpiry: false,
 
   // Multi-step Email Code flow state
   flowState: {
-    step: 1,           // 1 = Email entry, 2 = Verification code
-    mode: null,        // "sign_in" | "sign_up"
+    step: 1,           // 1 = Email / Google entry, 2 = Verification code
+    mode: null,        // "sign_in_email_code" | "sign_in_reset_code" | "sign_up"
     email: "",
     emailAddressId: null
   },
 
   isAuthenticated() {
-    return this.status === "signed_in" && Boolean(this.currentUser);
+    return this.status === "signed_in" && Boolean(this.currentUser) && Boolean(this.clerk?.session);
   },
 
   showLanding() {
@@ -220,9 +225,10 @@ const AuthManager = {
    */
   paintBootHint() {
     const intent = localStorage.getItem("momentum-workspace-intent");
-    // Clerk sets __client_uat to a non-zero timestamp while a session exists.
+    // Clerk sets __client_uat to a non-zero timestamp while a session exists,
+    // or stores cookieless dev session hints alongside cloud intent.
     const hasSessionHint = /(?:^|;\s*)__client_uat(?:_[^=]*)?=(?!0(?:;|$))\d+/.test(document.cookie);
-    if (hasSessionHint) {
+    if (hasSessionHint || intent === "cloud") {
       this.showAppShell({ booting: true });
     } else if (intent === "local") {
       this.showAppShell();
@@ -312,14 +318,26 @@ const AuthManager = {
 
       this.isInitialized = true;
 
-      // 4. Listen to auth state transitions
+      // 4. Listen to auth state transitions (ignore duplicate heartbeats for already-synced active session)
       this.clerk.addListener(async (emission) => {
         const { user, session } = emission || {};
         if (user && session) {
+          if (
+            this.status === "signed_in" &&
+            this._syncedSessionId === session.id &&
+            this.currentUser &&
+            WorkspaceRepository.isCloud() &&
+            state.cloudStatus === "connected"
+          ) {
+            return;
+          }
           this.showAppShell();
-          await this.syncUserWithBackend(session);
+          await this.syncUserWithBackend(session, { isInteractiveSignIn: false });
         } else {
           const intent = localStorage.getItem("momentum-workspace-intent");
+          if (intent === "cloud") {
+            localStorage.removeItem("momentum-workspace-intent");
+          }
           if (intent === "local") {
             this.showAppShell();
             this.setSignedOutState();
@@ -335,9 +353,12 @@ const AuthManager = {
       if (this.clerk.user && this.clerk.session) {
         // Stay in the skeleton boot state until the cloud workspace starts loading.
         this.showAppShell({ booting: state.booting });
-        await this.syncUserWithBackend(this.clerk.session);
+        await this.syncUserWithBackend(this.clerk.session, { isInteractiveSignIn: false });
       } else {
         const intent = localStorage.getItem("momentum-workspace-intent");
+        if (intent === "cloud") {
+          localStorage.removeItem("momentum-workspace-intent");
+        }
         if (intent === "local") {
           this.showAppShell();
           this.setSignedOutState();
@@ -431,8 +452,29 @@ const AuthManager = {
     }
   },
 
-  /** Opens sign-in. `reason` is an optional one-line benefit shown above the form. */
-  openSignIn({ reason = "" } = {}) {
+  /** Opens sign-in (resumes existing active Clerk session immediately if present). `reason` is an optional one-line benefit shown above the form. */
+  async openSignIn({ reason = "" } = {}) {
+    // If Clerk already holds an active browser session (e.g. previous sync hiccup), resume without forcing a new code!
+    if (this.clerk) {
+      const existingSession =
+        this.clerk.session ||
+        this.clerk.client?.sessions?.find((s) => s.status === "active");
+      if (existingSession) {
+        try {
+          if (!this.clerk.session || this.clerk.session.id !== existingSession.id) {
+            await this.clerk.setActive({ session: existingSession.id });
+          }
+          if (this.clerk.session) {
+            this.showAppShell();
+            await this.syncUserWithBackend(this.clerk.session, { isInteractiveSignIn: true });
+            if (this.isAuthenticated()) return;
+          }
+        } catch (resumeErr) {
+          console.warn("[Momentum Auth] Could not resume existing browser session:", resumeErr);
+        }
+      }
+    }
+
     this.setStep(1);
     this.clearError();
 
@@ -486,16 +528,42 @@ const AuthManager = {
     this.setLoading("authContinueEmailBtn", true);
 
     try {
+      // Check if an active Clerk session already matches this user before triggering another email code
+      const existingSession =
+        this.clerk.session ||
+        this.clerk.client?.sessions?.find((s) => s.status === "active");
+      if (existingSession) {
+        const sessionEmail = existingSession.user?.primaryEmailAddress?.emailAddress?.toLowerCase();
+        if (!sessionEmail || sessionEmail === email) {
+          await this.clerk.setActive({ session: existingSession.id });
+          if (this.clerk.session) {
+            this.showAppShell();
+            await this.syncUserWithBackend(this.clerk.session, { isInteractiveSignIn: true });
+            if (this.isAuthenticated()) return;
+          }
+        }
+      }
+
       this.flowState.email = email;
       const tempSecret = `M0m!_${crypto.randomUUID()}#9Z`;
       this.flowState.tempSecret = tempSecret;
 
-      // 1. Try initiating Sign-In with email code
-      let signInSuccess = false;
+      // 1. Try initiating Sign-In
+      let shouldTrySignUp = false;
       try {
         const signIn = await this.clerk.client.signIn.create({
           identifier: email
         });
+
+        // If Clerk immediately completed (e.g. trusted session), finish right away
+        if (signIn.status === "complete" && signIn.createdSessionId) {
+          await this.clerk.setActive({ session: signIn.createdSessionId });
+          if (this.clerk.session) {
+            this.showAppShell();
+            await this.syncUserWithBackend(this.clerk.session, { isInteractiveSignIn: true });
+          }
+          return;
+        }
 
         // Check for direct email_code factor in supportedFirstFactors
         const emailCodeFactor = signIn.supportedFirstFactors?.find(
@@ -511,7 +579,6 @@ const AuthManager = {
           this.flowState.mode = "sign_in_email_code";
           this.flowState.emailAddressId = emailCodeFactor.emailAddressId;
           this.setStep(2);
-          signInSuccess = true;
           return;
         }
 
@@ -529,16 +596,39 @@ const AuthManager = {
           this.flowState.mode = "sign_in_reset_code";
           this.flowState.emailAddressId = resetCodeFactor.emailAddressId;
           this.setStep(2);
-          signInSuccess = true;
           return;
         }
       } catch (signInErr) {
-        // User is new or sign-in not applicable; proceeding to sign-up flow
+        const firstErr = signInErr?.errors?.[0];
+        const errCode = firstErr?.code || "";
+        // If already signed in on Clerk client, resume session instead of failing
+        if (errCode === "session_exists") {
+          const fallbackSession = this.clerk.client?.sessions?.find((s) => s.status === "active") || this.clerk.session;
+          if (fallbackSession) {
+            await this.clerk.setActive({ session: fallbackSession.id });
+            if (this.clerk.session) {
+              this.showAppShell();
+              await this.syncUserWithBackend(this.clerk.session, { isInteractiveSignIn: true });
+              return;
+            }
+          }
+        }
+        // Only fall through to sign-up when Clerk reports the account doesn't exist
+        const isNotFound =
+          errCode === "form_identifier_not_found" ||
+          errCode === "identifier_not_found" ||
+          /couldn.?t find your account|not found|no account/i.test(firstErr?.message || signInErr?.message || "");
+        if (!isNotFound) {
+          throw signInErr;
+        }
+        shouldTrySignUp = true;
       }
 
-      if (signInSuccess) return;
+      if (!shouldTrySignUp) {
+        throw new Error("Could not find a supported sign-in method for that email.");
+      }
 
-      // 2. User is new or needs Sign-Up -> Initiate Sign-Up
+      // 2. User is new -> Initiate Sign-Up
       let signUp = null;
       try {
         signUp = await this.clerk.client.signUp.create({
@@ -546,6 +636,10 @@ const AuthManager = {
           password: tempSecret
         });
       } catch (signUpWithPwErr) {
+        const pwCode = signUpWithPwErr?.errors?.[0]?.code || "";
+        if (pwCode === "form_identifier_exists") {
+          throw signUpWithPwErr;
+        }
         signUp = await this.clerk.client.signUp.create({
           emailAddress: email
         });
@@ -569,6 +663,7 @@ const AuthManager = {
 
   async handleCodeSubmit(e) {
     if (e) e.preventDefault();
+    if (this._verifyingCode) return;
     this.clearError();
 
     const codeInput = document.getElementById("authCodeInput");
@@ -584,6 +679,7 @@ const AuthManager = {
       return;
     }
 
+    this._verifyingCode = true;
     this.setLoading("authVerifyCodeBtn", true);
 
     try {
@@ -646,7 +742,8 @@ const AuthManager = {
       if (createdSessionId) {
         await this.clerk.setActive({ session: createdSessionId });
         if (this.clerk.session) {
-          await this.syncUserWithBackend(this.clerk.session);
+          this.showAppShell();
+          await this.syncUserWithBackend(this.clerk.session, { isInteractiveSignIn: true });
         }
       } else {
         throw new Error("Verification could not complete session creation.");
@@ -656,6 +753,7 @@ const AuthManager = {
       const msg = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || "Incorrect verification code. Please check your email.";
       this.showError(msg);
     } finally {
+      this._verifyingCode = false;
       this.setLoading("authVerifyCodeBtn", false);
     }
   },
@@ -707,60 +805,131 @@ const AuthManager = {
     }
   },
 
-  async syncUserWithBackend(session) {
-    try {
-      this.status = "loading";
-      const token = await session.getToken();
-      if (!token) {
-        throw new Error("Could not retrieve session token");
-      }
+  async syncUserWithBackend(session, { isInteractiveSignIn = false } = {}) {
+    if (!session) return;
 
-      const res = await fetch("/api/auth/me", {
-        headers: {
-          Authorization: `Bearer ${token}`
+    // Coalesce overlapping Clerk listener + manual sync calls into one in-flight operation
+    if (this._syncPromise && this._syncingSessionId === session.id) {
+      return this._syncPromise;
+    }
+
+    const wasSignedOut = this.status !== "signed_in" || !this.currentUser;
+    this._syncingSessionId = session.id;
+
+    this._syncPromise = (async () => {
+      try {
+        if (wasSignedOut) {
+          this.status = "loading";
         }
-      });
+        const token = await session.getToken();
+        if (!token) {
+          const tokErr = new Error("Could not retrieve session token");
+          tokErr.status = 401;
+          throw tokErr;
+        }
 
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || `Server auth error: ${res.status}`);
+        const res = await fetch("/api/auth/me", {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          const apiErr = new Error(errorData.error?.message || `Server auth error: ${res.status}`);
+          apiErr.status = res.status;
+          throw apiErr;
+        }
+
+        const { user } = await res.json();
+        this.currentUser = user;
+        this._syncedUserId = user.id;
+        this._syncedSessionId = session.id;
+        this.closeSignInModal();
+        this.endBoot();
+
+        // Load Cloud Workspace before showing full signed-in badge & onboarding prompts
+        await WorkspaceRepository.switchToCloud(user);
+
+        // If switchToCloud detected an expired/unauthorized session, abort signed-in state cleanly
+        if (!this.clerk?.session || (state.workspaceMode === "cloud" && state.cloudStatus === "error" && !this.currentUser)) {
+          return;
+        }
+
+        this.status = "signed_in";
+        try {
+          localStorage.setItem("momentum-workspace-intent", "cloud");
+        } catch (_) {}
+        this.setSignedInState(user);
+
+        const hasDisplayName = Boolean(user.displayName && user.displayName.trim());
+        const onboardingDone = state.cloudSettings ? Boolean(state.cloudSettings.onboardingCompleted) : true;
+        if (!hasDisplayName) {
+          this.openDisplayNameModal(user);
+        } else if (!onboardingDone && state.todos.length === 0 && state.projects.length === 0) {
+          OnboardingManager.open();
+        } else if (isInteractiveSignIn || wasSignedOut) {
+          showToast(`Welcome back, ${user.displayName || "there"}!`, 3000);
+        }
+
+        render();
+      } catch (err) {
+        console.error("Backend identity verification failed:", err);
+        const isAuthRejection = err?.status === 401 || /unauthoriz|authorized party|token|session/i.test(err?.message || "");
+        if (isAuthRejection && this.clerk) {
+          try {
+            await this.clerk.signOut();
+          } catch (_) {}
+        }
+        if (localStorage.getItem("momentum-workspace-intent") === "cloud") {
+          localStorage.removeItem("momentum-workspace-intent");
+        }
+        this.setSignedOutState();
+        const intent = localStorage.getItem("momentum-workspace-intent");
+        if (intent === "local") {
+          this.showAppShell();
+          await WorkspaceRepository.switchToLocal();
+        } else {
+          this.showLanding();
+        }
+        showToast("We couldn't sign you in just now. Your tasks on this device are still here.", 4000);
+      } finally {
+        if (this._syncingSessionId === session.id) {
+          this._syncPromise = null;
+          this._syncingSessionId = null;
+        }
       }
+    })();
 
-      const { user } = await res.json();
-      this.currentUser = user;
-      this.status = "signed_in";
-      this.setSignedInState(user);
-      this.closeSignInModal();
+    return this._syncPromise;
+  },
 
-      // Switch to Cloud Workspace first so authoritative cloudSettings are loaded.
-      this.endBoot();
-      await WorkspaceRepository.switchToCloud(user);
-
-      // Check if user needs display name onboarding or 3-step first-time onboarding
-      const hasDisplayName = Boolean(user.displayName && user.displayName.trim());
-      const onboardingDone = state.cloudSettings ? Boolean(state.cloudSettings.onboardingCompleted) : true;
-      if (!hasDisplayName) {
-        this.openDisplayNameModal(user);
-      } else if (!onboardingDone && state.todos.length === 0 && state.projects.length === 0) {
-        OnboardingManager.open();
-      } else {
-        showToast(`Welcome back, ${user.displayName || "there"}!`, 3000);
+  async handleSessionExpired() {
+    if (this._handlingExpiry) return;
+    this._handlingExpiry = true;
+    try {
+      this._syncedSessionId = null;
+      this._syncedUserId = null;
+      if (this.clerk && this.clerk.session) {
+        try {
+          await this.clerk.signOut();
+        } catch (_) {}
       }
-
-      render();
-    } catch (err) {
-      console.error("Backend identity verification failed:", err);
-      this.status = "signed_out";
+      this.setSignedOutState();
       const intent = localStorage.getItem("momentum-workspace-intent");
+      if (intent === "cloud") {
+        localStorage.removeItem("momentum-workspace-intent");
+      }
       if (intent === "local") {
         this.showAppShell();
-        this.setSignedOutState();
         await WorkspaceRepository.switchToLocal();
       } else {
-        this.setSignedOutState();
         this.showLanding();
       }
-      showToast("We couldn't sign you in just now. Your tasks on this device are still here.", 4000);
+      render();
+      showToast("Your session expired. Sign in again to keep syncing.", 4000);
+    } finally {
+      this._handlingExpiry = false;
     }
   },
 
@@ -976,7 +1145,7 @@ const AuthManager = {
     this.clerk.openUserProfile({
       appearance: {
         variables: {
-          colorPrimary: isDark ? "#00D3FB" : "#0042AC",
+          colorPrimary: isDark ? "#82B7EC" : "#265CB5",
           colorBackground: isDark ? "#18181B" : "#FFFFFF",
           colorText: isDark ? "#EDEDEF" : "#1C1B1F",
           colorInputBackground: isDark ? "#202024" : "#F0EEEA",
@@ -1054,6 +1223,11 @@ const AuthManager = {
   },
 
   setSignedOutState() {
+    this.currentUser = null;
+    this.status = "signed_out";
+    this._syncedSessionId = null;
+    this._syncedUserId = null;
+
     const avatarEl = document.querySelector("#userProfileBtn .user-avatar");
     const nameEl = document.querySelector("#userProfileBtn .user-name");
     const statusEl = document.querySelector("#userProfileBtn .user-status");
@@ -1132,7 +1306,7 @@ const AuthManager = {
       codeInput.addEventListener("input", (e) => {
         const val = e.target.value.replace(/\D/g, "");
         e.target.value = val;
-        if (val.length === 6) {
+        if (val.length === 6 && !this._verifyingCode) {
           this.handleCodeSubmit();
         }
       });

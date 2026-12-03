@@ -318,6 +318,9 @@ const ApiClient = {
   async request(path, options = {}) {
     const session = AuthManager.clerk?.session;
     if (!session) {
+      if (typeof AuthManager !== "undefined" && AuthManager.isAuthenticated()) {
+        AuthManager.handleSessionExpired();
+      }
       const err = new Error("No active authenticated session.");
       err.status = 401;
       err.code = "UNAUTHORIZED";
@@ -326,6 +329,9 @@ const ApiClient = {
 
     let token = await session.getToken();
     if (!token) {
+      if (typeof AuthManager !== "undefined" && AuthManager.isAuthenticated()) {
+        AuthManager.handleSessionExpired();
+      }
       const err = new Error("Could not retrieve session token.");
       err.status = 401;
       err.code = "UNAUTHORIZED";
@@ -373,6 +379,9 @@ const ApiClient = {
         code: res.status === 409 ? "STALE_VERSION" : "API_ERROR",
         message: `Request failed with status ${res.status}`
       };
+      if (res.status === 401 && typeof AuthManager !== "undefined" && AuthManager.isAuthenticated()) {
+        AuthManager.handleSessionExpired();
+      }
       const error = new Error(errorObj.message || "An unexpected API error occurred.");
       error.status = res.status;
       error.code = errorObj.code;
@@ -744,6 +753,12 @@ const WorkspaceRepository = {
     } catch (err) {
       if (this.workspaceGeneration !== currentGen) return;
       console.error("[WorkspaceRepository] Failed to load cloud workspace:", err);
+      if (err && err.status === 401) {
+        if (typeof AuthManager !== "undefined" && typeof AuthManager.handleSessionExpired === "function") {
+          await AuthManager.handleSessionExpired();
+        }
+        return;
+      }
       state.cloudStatus = "error";
       state.cloudError = err.message || "We couldn't load your tasks.";
       render();

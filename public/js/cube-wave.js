@@ -137,8 +137,8 @@
       // Extra pull-back so the whole wave (and its faded rim) sits inside a card-sized canvas.
       this.distance = options.distance ?? 1.38;
       this.fov = options.fov ?? 32;
-      this.trough = hexToRgb(options.trough ?? "#002B73");
-      this.crest = hexToRgb(options.crest ?? "#00D3FB");
+      this.trough = hexToRgb(options.trough ?? "#0A2A66");
+      this.crest = hexToRgb(options.crest ?? "#82B7EC");
       this.reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
       this.visible = false;
       this.frame = 0;

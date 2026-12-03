@@ -10,26 +10,27 @@
 [data-theme="dark"] {
   --bg: #111113;
   --bg-secondary: #202024;
-  --sidebar-bg: #18181B;
-  --panel: #18181B;
-  --panel-strong: #18181B;
-  --panel-secondary: #202024;
-  --panel-subtle: #202024;
-  --bg-input: #111113;
-  --bg-hover: #242429;
-  --border: #2C2C32;
-  --border-light: #242429;
-  --border-hover: #3D3D46;
-  --border-focus: #00D3FB;
+  --sidebar-bg: rgba(22, 22, 28, 0.74);
+  --panel: rgba(26, 26, 32, 0.74);
+  --panel-strong: rgba(26, 26, 33, 0.90);
+  --panel-secondary: rgba(34, 34, 42, 0.70);
+  --panel-subtle: rgba(34, 34, 42, 0.66);
+  --bg-input: rgba(17, 17, 21, 0.76);
+  --bg-hover: rgba(42, 42, 52, 0.78);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-light: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.18);
+  --border-focus: #82B7EC;
 
-  /* App surfaces (clean flat elevation, zero coloured glow) */
-  --glass-bg: #18181B;
-  --glass-bg-strong: #18181B;
-  --glass-border: #2C2C32;
-  --glass-highlight: rgba(255, 255, 255, 0.04);
-  --glass-shadow: 0 18px 44px -24px rgba(0, 0, 0, 0.65);
-  --glass-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --glass-blur: 0px;
+  /* App frosted glass surfaces */
+  --glass-bg: rgba(22, 22, 28, 0.56);
+  --glass-bg-strong: rgba(24, 24, 31, 0.90);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.11);
+  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.01) 52%, transparent 100%);
+  --glass-shadow: 0 18px 44px -22px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --glass-card-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --glass-blur: 14px;
   --hatch: rgba(255, 255, 255, 0.11);
 
   /* Typography */
@@ -38,13 +39,13 @@
   --muted: #8B8B94;
   --subtle: #666670;
 
-  /* Accent & semantic signals */
-  --accent: #00D3FB;
-  --accent-hover: #4DE0FC;
-  --accent-deep: #4DE0FC;
-  --accent-ink: #06131C;
-  --accent-soft: rgba(0, 211, 251, 0.12);
-  --accent-glow: rgba(0, 211, 251, 0.22);
+  /* Accent & semantic signals (pale sky blue) */
+  --accent: #82B7EC;
+  --accent-hover: #9EC9F4;
+  --accent-deep: #6A9FD8;
+  --accent-ink: #0A1522;
+  --accent-soft: rgba(130, 183, 236, 0.14);
+  --accent-glow: rgba(130, 183, 236, 0.22);
 
   --success: #8FBF9F;
   --success-soft: rgba(143, 191, 159, 0.13);
@@ -54,21 +55,21 @@
   --danger-ink: #111113;
   --danger-soft: rgba(224, 147, 144, 0.13);
 
-  /* App highlight surfaces (flat neutral cards with subtle accent) */
-  --hero-bg: #18181B;
+  /* App highlight surfaces (frosted glass neutral cards with pale blue accent) */
+  --hero-bg: rgba(30, 30, 37, 0.66);
   --hero-ink: #EDEDEF;
-  --hero-icon-bg: rgba(0, 211, 251, 0.12);
-  --swirl-bg: #202024;
-  --swirl-border: #2C2C32;
+  --hero-icon-bg: rgba(130, 183, 236, 0.14);
+  --swirl-bg: rgba(32, 32, 39, 0.66);
+  --swirl-border: rgba(255, 255, 255, 0.11);
   --swirl-ink: #EDEDEF;
   --swirl-meta: #B4B4BC;
-  --swirl-icon-bg: rgba(0, 211, 251, 0.12);
-  --swirl-icon-ink: #00D3FB;
-  --swirl-track: #2C2C32;
-  --swirl-fill: #00D3FB;
-  --swirl-btn-bg: #00D3FB;
-  --swirl-btn-hover: #4DE0FC;
-  --swirl-btn-ink: #06131C;
+  --swirl-icon-bg: rgba(130, 183, 236, 0.14);
+  --swirl-icon-ink: #82B7EC;
+  --swirl-track: rgba(255, 255, 255, 0.10);
+  --swirl-fill: #82B7EC;
+  --swirl-btn-bg: #82B7EC;
+  --swirl-btn-hover: #9EC9F4;
+  --swirl-btn-ink: #0A1522;
 
   /* Shadows & glows (glows removed inside app) */
   --shadow: 0 20px 50px rgba(0, 0, 0, 0.52);
@@ -91,26 +92,27 @@
 [data-theme="light"] {
   --bg: #F7F6F3;
   --bg-secondary: #F0EEEA;
-  --sidebar-bg: #FFFFFF;
-  --panel: #FFFFFF;
-  --panel-strong: #FFFFFF;
-  --panel-secondary: #F0EEEA;
-  --panel-subtle: #F0EEEA;
-  --bg-input: #FFFFFF;
-  --bg-hover: #EAE7E1;
-  --border: #E4E1DB;
-  --border-light: #EBE8E2;
-  --border-hover: #CEC9C0;
-  --border-focus: #0042AC;
+  --sidebar-bg: rgba(255, 255, 255, 0.76);
+  --panel: rgba(255, 255, 255, 0.72);
+  --panel-strong: rgba(255, 255, 255, 0.90);
+  --panel-secondary: rgba(240, 238, 234, 0.78);
+  --panel-subtle: rgba(240, 238, 234, 0.74);
+  --bg-input: rgba(255, 255, 255, 0.84);
+  --bg-hover: rgba(234, 231, 225, 0.86);
+  --border: rgba(28, 27, 31, 0.09);
+  --border-light: rgba(28, 27, 31, 0.06);
+  --border-hover: rgba(28, 27, 31, 0.18);
+  --border-focus: #265CB5;
 
-  /* App surfaces */
-  --glass-bg: #FFFFFF;
-  --glass-bg-strong: #FFFFFF;
-  --glass-border: #E4E1DB;
-  --glass-highlight: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 1px 2px rgba(28, 27, 31, 0.04), 0 16px 36px -22px rgba(28, 27, 31, 0.12);
-  --glass-card-shadow: 0 1px 2px rgba(28, 27, 31, 0.04);
-  --glass-blur: 0px;
+  /* App frosted glass surfaces */
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(28, 27, 31, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.10) 55%, transparent 100%);
+  --glass-shadow: 0 12px 34px -18px rgba(28, 27, 31, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --glass-card-shadow: 0 4px 16px rgba(28, 27, 31, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-blur: 14px;
   --hatch: rgba(28, 27, 31, 0.14);
 
   /* Typography */
@@ -119,13 +121,13 @@
   --muted: #6B6972;
   --subtle: #8C8A93;
 
-  /* Accent & semantic signals */
-  --accent: #0042AC;
-  --accent-hover: #003489;
-  --accent-deep: #003489;
+  /* Accent & semantic signals (calm soft sapphire) */
+  --accent: #265CB5;
+  --accent-hover: #1C4996;
+  --accent-deep: #1C4996;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(0, 66, 172, 0.09);
-  --accent-glow: rgba(0, 66, 172, 0.18);
+  --accent-soft: rgba(38, 92, 181, 0.09);
+  --accent-glow: rgba(38, 92, 181, 0.17);
 
   --success: #3D7255;
   --success-soft: rgba(61, 114, 85, 0.09);
@@ -135,20 +137,20 @@
   --danger-ink: #FFFFFF;
   --danger-soft: rgba(168, 69, 63, 0.09);
 
-  /* App highlight surfaces (flat neutral cards with subtle accent) */
-  --hero-bg: #FFFFFF;
+  /* App highlight surfaces (frosted glass neutral cards with calm blue accent) */
+  --hero-bg: rgba(255, 255, 255, 0.72);
   --hero-ink: #1C1B1F;
-  --hero-icon-bg: rgba(0, 66, 172, 0.09);
-  --swirl-bg: #F0EEEA;
-  --swirl-border: #E4E1DB;
+  --hero-icon-bg: rgba(38, 92, 181, 0.10);
+  --swirl-bg: rgba(240, 238, 234, 0.74);
+  --swirl-border: rgba(28, 27, 31, 0.09);
   --swirl-ink: #1C1B1F;
   --swirl-meta: #4A4850;
-  --swirl-icon-bg: rgba(0, 66, 172, 0.1);
-  --swirl-icon-ink: #0042AC;
-  --swirl-track: #E4E1DB;
-  --swirl-fill: #0042AC;
-  --swirl-btn-bg: #0042AC;
-  --swirl-btn-hover: #003489;
+  --swirl-icon-bg: rgba(38, 92, 181, 0.10);
+  --swirl-icon-ink: #265CB5;
+  --swirl-track: rgba(28, 27, 31, 0.10);
+  --swirl-fill: #265CB5;
+  --swirl-btn-bg: #265CB5;
+  --swirl-btn-hover: #1C4996;
   --swirl-btn-ink: #FFFFFF;
 
   /* Shadows & glows */
