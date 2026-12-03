@@ -118,32 +118,31 @@ class LandingCanvasEngine {
         // Organic noise layer for smoke/silk texture
         float n = noise(uv * 3.5 + t * 0.4) * 0.5 + noise(uv * 7.0 + t * 0.3) * 0.25;
 
-        // Deep espresso dark base — Momentum landing palette
-        vec3 base   = vec3(0.050, 0.043, 0.035);
-        vec3 cOrange = vec3(0.94, 0.51, 0.32);  // #f08352
-        vec3 cAmber  = vec3(0.84, 0.64, 0.29);  // #d7a34b
-        vec3 cGreen  = vec3(0.31, 0.62, 0.46);  // #4e9d75
+        // Sapphire-to-obsidian base — Momentum landing hero palette
+        vec3 base    = vec3(0.067, 0.067, 0.075);  // #111113
+        vec3 cSapph  = vec3(0.000, 0.259, 0.675);  // #0042AC
+        vec3 cOcean  = vec3(0.000, 0.560, 0.780);  // #008FC7
+        vec3 cCyan   = vec3(0.000, 0.827, 0.984);  // #00D3FB
 
         vec3 col = base;
-        col += cOrange * w1 * 0.32;       // main hero warm light
-        col += cGreen  * w2 * 0.20;       // lower right cool accent
-        col += cAmber  * w3 * 0.15;       // center warmth
-        col += cOrange * w4 * 0.10;       // upper right subtle
-        col += cGreen  * w5 * 0.10;       // left mid subtle
+        col += cSapph * w1 * 0.52;
+        col += cOcean * w2 * 0.18;
+        col += cCyan  * w3 * 0.09;
+        col += cSapph * w4 * 0.16;
+        col += cOcean * w5 * 0.10;
 
-        // Noise overlay for organic silk texture
-        col += (cOrange * n * 0.06);
+        // Organic silk noise
+        col += (cSapph * n * 0.08);
 
-        // Radial center-depth gradient — focus hero text area
-        float hero_dist = length(uv - vec2(0.28, 0.5));
-        float hero_glow = smoothstep(0.7, 0.0, hero_dist) * 0.08;
-        col += vec3(0.18, 0.14, 0.10) * hero_glow;
+        // Soft upper-left sapphire pull behind hero headline
+        float hero_dist = length(uv - vec2(0.22, 0.68));
+        float hero_glow = smoothstep(0.75, 0.0, hero_dist) * 0.18;
+        col += cSapph * hero_glow;
 
-        // Vignette — darkens corners for cinematic feel
-        float vignette = 1.0 - smoothstep(0.35, 1.0, length(uv - 0.5) * 1.5);
+        // Vignette
+        float vignette = 1.0 - smoothstep(0.4, 1.08, length(uv - 0.5) * 1.45);
         col *= vignette;
 
-        // Clamp to prevent blowout
         col = min(col, vec3(1.0));
 
         gl_FragColor = vec4(col, 1.0);

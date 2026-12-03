@@ -240,7 +240,6 @@
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .nav-indicator.is-visible {
@@ -287,15 +286,14 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(420px circle at var(--spot-x) var(--spot-y), var(--accent-soft), transparent 45%);
+  background: transparent;
   opacity: 0;
-  transition: opacity var(--dur-base) ease;
   pointer-events: none;
   z-index: -1;
 }
 
 .motion-spotlight:hover::after {
-  opacity: 1;
+  opacity: 0;
 }
 
 .stat-card:hover {
@@ -356,12 +354,7 @@
   animation: shine-sweep 750ms var(--ease-out);
 }
 
-/* AI pill: slow warm gradient drift so "intelligence" feels alive, not loud. */
-.btn-ai-pill {
-  background-size: 200% 200%;
-  animation: gradient-drift 8s ease-in-out infinite;
-}
-
+/* AI pill icon motion */
 .btn-ai-pill svg {
   transition: transform var(--dur-slow) var(--ease-spring);
 }
@@ -370,14 +363,11 @@
   transform: rotate(72deg) scale(1.15);
 }
 
-/* Name in the greeting gets a soft animated sheen. */
+/* Name in the greeting uses flat accent colour */
 .hero-name-highlight {
-  background: linear-gradient(100deg, var(--accent) 0%, var(--warning) 45%, var(--accent) 90%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradient-drift 6s ease-in-out infinite;
+  color: var(--accent);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
 /* Empty state dot breathes gently. */

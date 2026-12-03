@@ -1,7 +1,7 @@
 /**
  * Momentum — Cube Wave (landing page visual).
  * A grid of instanced cubes riding a radial wave from the center outward,
- * blending from deep copper in the troughs to warm amber on the crests.
+ * blending from deep sapphire in the troughs to bright cyan on the crests.
  *
  * Native WebGL2, zero dependencies, one draw call. The wave is computed in the
  * vertex shader, so each frame is a single uniform update.
@@ -55,7 +55,7 @@
       float spec = pow(max(dot(n, H), 0.0), 36.0) * 0.4;
       float k = smoothstep(0.0, 1.0, vK);
       vec3 base = mix(uTrough, uCrest, k);
-      vec3 col = base * (0.22 + 0.9 * diff) + spec * vec3(1.0, 0.88, 0.76) + uCrest * k * k * 0.22;
+      vec3 col = base * (0.22 + 0.9 * diff) + spec * vec3(0.84, 0.96, 1.0) + uCrest * k * k * 0.22;
       // Fade the outer ring so the grid dissolves into the card instead of ending in a hard edge.
       float fade = 1.0 - smoothstep(uMaxDist * 0.5, uMaxDist, vDist);
       outColor = vec4(col * fade, fade);
@@ -137,8 +137,8 @@
       // Extra pull-back so the whole wave (and its faded rim) sits inside a card-sized canvas.
       this.distance = options.distance ?? 1.38;
       this.fov = options.fov ?? 32;
-      this.trough = hexToRgb(options.trough ?? "#6e2c14");
-      this.crest = hexToRgb(options.crest ?? "#f3a55e");
+      this.trough = hexToRgb(options.trough ?? "#002B73");
+      this.crest = hexToRgb(options.crest ?? "#00D3FB");
       this.reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
       this.visible = false;
       this.frame = 0;

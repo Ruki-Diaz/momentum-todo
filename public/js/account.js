@@ -108,15 +108,6 @@ function setupUserProfileMenu() {
     });
   }
 
-  document.querySelectorAll(".accent-swatch-btn[data-accent-pick]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const chosen = btn.dataset.accentPick;
-      applyAccent(chosen, true);
-      showToast(`Accent: ${capitalize(chosen)}`, 1800, null, "check");
-    });
-  });
-
   if (menuExportDataBtn) {
     menuExportDataBtn.addEventListener("click", () => {
       DataStore.exportData();
@@ -985,11 +976,11 @@ const AuthManager = {
     this.clerk.openUserProfile({
       appearance: {
         variables: {
-          colorPrimary: isDark ? "#f08352" : "#e06b3a",
-          colorBackground: isDark ? "#1e1c19" : "#ffffff",
-          colorText: isDark ? "#f3eee8" : "#1c1917",
-          colorInputBackground: isDark ? "#24211e" : "#f8f7f5",
-          colorInputText: isDark ? "#f3eee8" : "#1c1917",
+          colorPrimary: isDark ? "#00D3FB" : "#0042AC",
+          colorBackground: isDark ? "#18181B" : "#FFFFFF",
+          colorText: isDark ? "#EDEDEF" : "#1C1B1F",
+          colorInputBackground: isDark ? "#202024" : "#F0EEEA",
+          colorInputText: isDark ? "#EDEDEF" : "#1C1B1F",
           borderRadius: "10px",
           fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif'
         }
@@ -1289,19 +1280,19 @@ const OnboardingManager = {
       if (workSelected) {
         createdWorkProj = await WorkspaceRepository.createProject({
           name: "Work & Professional",
-          color: "#f08352"
+          color: "#2563EB"
         });
       }
       if (personalSelected) {
         await WorkspaceRepository.createProject({
           name: "Personal Life",
-          color: "#4e9d75"
+          color: "#488563"
         });
       }
       if (sideProjSelected) {
         await WorkspaceRepository.createProject({
           name: "Creative & Ideas",
-          color: "#7c6bf0"
+          color: "#009BB8"
         });
       }
 

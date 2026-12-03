@@ -31,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .values({
           userId: user.id,
           name: input.name!,
-          color: input.color || "#f08352",
+          color: input.color || "#2563EB",
           version: 1,
           createdAt: new Date(),
           updatedAt: new Date()

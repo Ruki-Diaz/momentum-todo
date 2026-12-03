@@ -44,30 +44,14 @@ body {
   opacity: 0.85;
 }
 
-/* Atmospheric Glow Orbs */
+/* Ambient Glow Orbs (disabled — flat neutral backdrop inside app) */
 .ambient {
-  position: fixed;
-  border-radius: 999px;
-  filter: blur(60px);
-  opacity: 0.45;
-  pointer-events: none;
-  z-index: 1;
+  display: none;
 }
 
-.ambient-one {
-  width: 32rem;
-  height: 32rem;
-  top: -6rem;
-  right: -8rem;
-  background: var(--card-glow-today);
-}
-
+.ambient-one,
 .ambient-two {
-  width: 28rem;
-  height: 28rem;
-  bottom: -6rem;
-  left: -6rem;
-  background: var(--card-glow-completed);
+  display: none;
 }
 
 /* Custom Scrollbar */

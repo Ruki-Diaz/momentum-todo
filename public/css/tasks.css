@@ -10,7 +10,7 @@
 
 .composer-panel.is-expanded {
   border-color: var(--accent);
-  box-shadow: 0 8px 30px var(--accent-soft);
+  box-shadow: var(--shadow-sm);
 }
 
 .todo-form {
@@ -272,14 +272,14 @@ button {
 .primary-btn {
   padding: 0.68rem 1.25rem;
   font-size: 0.9rem;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 5px 18px var(--accent-glow);
+  box-shadow: none;
 }
 
 .primary-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent) 100%);
-  box-shadow: 0 7px 22px var(--accent-glow);
+  background: var(--accent-hover);
+  box-shadow: none;
 }
 
 .primary-btn:disabled,
@@ -558,10 +558,10 @@ button {
 .todo-toggle:hover {
   border-color: var(--accent);
   transform: scale(1.1);
-  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .todo-toggle:checked {
+  color: var(--accent-ink);
   background: var(--success);
   border-color: var(--success);
   animation: checkmarkPop 280ms var(--ease-smooth);
@@ -631,7 +631,7 @@ button {
 }
 
 .todo-meta-sep {
-  color: var(--subtle);
+  color: var(--muted);
   user-select: none;
 }
 
@@ -674,6 +674,15 @@ button {
 .badge.priority-low {
   background: var(--success-soft);
   color: var(--success);
+}
+
+.todo-item.done .badge.priority-high,
+.todo-item.done .badge.priority-medium,
+.todo-item.done .badge.priority-low,
+.todo-item.done .badge.badge-overdue,
+.todo-item.done .badge.badge-tag {
+  background: var(--panel);
+  border: 1px solid var(--border);
 }
 
 .badge.badge-overdue {
@@ -730,7 +739,6 @@ button {
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
   margin-bottom: 0.2rem;
 }
 

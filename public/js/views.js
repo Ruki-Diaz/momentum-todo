@@ -135,7 +135,7 @@ function renderFullCalendar() {
     const visibleChips = sortedDayTasks.slice(0, 3);
     visibleChips.forEach((task) => {
       const proj = state.projects.find((p) => p.id === task.projectId);
-      const dotColor = proj ? proj.color : (task.priority === "high" ? "#e74c3c" : "#f08352");
+      const dotColor = proj ? proj.color : (task.priority === "high" ? "#C45B55" : "#2563EB");
 
       const chip = document.createElement("div");
       chip.className = `cal-task-chip${task.completed ? " is-done" : ""}`;
@@ -584,8 +584,8 @@ function renderProjectsNav() {
 
     const dot = document.createElement("span");
     dot.className = "project-dot";
-    dot.style.color = proj.color || "#f08352";
-    dot.style.backgroundColor = proj.color || "#f08352";
+    dot.style.color = proj.color || "#2563EB";
+    dot.style.backgroundColor = proj.color || "#2563EB";
 
     const label = document.createElement("span");
     label.className = "nav-label";
@@ -1194,7 +1194,7 @@ function renderSecondaryRail() {
         <span>${doneProj}/${totalProj}</span>
       </div>
       <div class="proj-snapshot-bar">
-        <div class="proj-snapshot-fill" style="width: ${projPct}%; background-color: ${escapeHtml(proj.color || "#f08352")};"></div>
+        <div class="proj-snapshot-fill" style="width: ${projPct}%; background-color: ${escapeHtml(proj.color || "#2563EB")};"></div>
       </div>
     `;
     item.style.cursor = "pointer";
